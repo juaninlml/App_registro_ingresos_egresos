@@ -28,6 +28,20 @@ export interface PlanResult {
   deudaInicial: number;
 }
 
+/** Todos los planes guardados (uno por tarjeta). Acepta el formato viejo de un solo plan. */
+export function listaPlanes(v: PlanConfig[] | PlanConfig | null | undefined): PlanConfig[] {
+  return !v ? [] : Array.isArray(v) ? v : [v];
+}
+
+/** El plan guardado de una tarjeta (o null si no tiene). */
+export const planDe = (v: PlanConfig[] | PlanConfig | null | undefined, cardId: string) => listaPlanes(v).find((p) => p.cardId === cardId) ?? null;
+
+/** Guarda el plan de una tarjeta sin tocar los planes de las demás. */
+export const conPlan = (v: PlanConfig[] | PlanConfig | null | undefined, plan: PlanConfig): PlanConfig[] => [...listaPlanes(v).filter((p) => p.cardId !== plan.cardId), plan];
+
+/** Quita el plan de una tarjeta (por ejemplo, al borrarla). */
+export const sinPlan = (v: PlanConfig[] | PlanConfig | null | undefined, cardId: string): PlanConfig[] => listaPlanes(v).filter((p) => p.cardId !== cardId);
+
 export function defaultPlan(card: Card): PlanConfig {
   const st = latestStatement(card);
   const inicio = st ? mondayOnOrAfter(addDays(st.fechaCorte, 1)) : mondayOnOrAfter(new Date().toISOString().slice(0, 10));
@@ -129,7 +143,10 @@ export interface Sugerencias {
 export function sugerencias(plan: PlanConfig, card: Card, msis: Msi[], payments: Payment[], today: ISODate, deuda: number, comprasProximo?: number): Sugerencias {
   const base = buildPlan(plan, card, msis, payments, today, comprasProximo);
   if (!base.cuts.length) return { minimo: null, liquidar: null, semanasLiquidar: 0 };
-  const futuras = (r: PlanResult) => r.weeks.filter((w) => w.domingo >= today);
+  // solo las semanas que cambia el nuevo abono (desde el próximo lunes): lo que falte esta semana
+  // no se puede cubrir con un abono que empieza después, y sin esto nunca habría un mínimo
+  const desde = proximoLunes(today);
+  const futuras = (r: PlanResult) => r.weeks.filter((w) => w.lunes >= desde);
   const sinPendientes = (m: number) => futuras(buildPlan(conAbono(plan, m, today), card, msis, payments, today, comprasProximo)).every((w) => w.pendiente <= 0.005);
   const tope = Math.ceil(base.cuts.reduce((a, c) => a + c.total, 0)) + 1;
   let minimo: number | null = null;

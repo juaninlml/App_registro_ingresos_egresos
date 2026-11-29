@@ -171,7 +171,8 @@ export interface DB {
   msi: Msi[];
   loans: Loan[];
   payments: Payment[];
-  plan: PlanConfig | null;
+  /** Un plan por tarjeta de crédito (los respaldos viejos guardaban un solo plan como objeto). */
+  plan: PlanConfig[] | PlanConfig | null;
   settings: Settings;
   fijos: GastoFijo[];
   perfil: Perfil | null;

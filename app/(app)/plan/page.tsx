@@ -11,14 +11,15 @@ import { creditos } from "@/lib/cuentas";
 import { abonadoDesdeCorte, deudaActual, latestStatement, proximoPago } from "@/lib/finance";
 import Link from "next/link";
 import { mxn, round2 } from "@/lib/money";
-import { buildPlan, conAbono, defaultPlan, proximoLunes, sugerencias } from "@/lib/plan";
+import { buildPlan, conAbono, conPlan, defaultPlan, listaPlanes, planDe, proximoLunes, sugerencias } from "@/lib/plan";
 import type { Card as CardT, PlanConfig } from "@/lib/types";
 
 export default function Plan() {
   const { db, save, today } = useData();
   const [sel, setSel] = useState("");
   const credito = creditos(db.cards);
-  const card = credito.find((c) => c.id === (sel || db.plan?.cardId)) ?? credito[0];
+  const planes = listaPlanes(db.plan);
+  const card = credito.find((c) => c.id === (sel || planes.find((p) => credito.some((c) => c.id === p.cardId))?.cardId)) ?? credito[0];
   const [nuevoSem, setNuevoSem] = useState({ desde: "", monto: "" as number | "" });
   const [nuevoExtra, setNuevoExtra] = useState({ fecha: "", monto: "" as number | "", nota: "" });
   const [custom, setCustom] = useState<number | "">("");
@@ -35,7 +36,7 @@ export default function Plan() {
       </>
     );
   }
-  const selector = <SelectorTarjeta cards={credito} actual={card.id} conPlan={db.plan?.cardId} onSelect={setSel} />;
+  const selector = <SelectorTarjeta cards={credito} actual={card.id} conPlan={planes.map((p) => p.cardId)} onSelect={setSel} />;
   if (!latestStatement(card)) {
     return (
       <>
@@ -49,14 +50,15 @@ export default function Plan() {
     );
   }
 
-  const plan: PlanConfig = db.plan && db.plan.cardId === card.id ? db.plan : defaultPlan(card);
+  const plan: PlanConfig = planDe(db.plan, card.id) ?? defaultPlan(card);
   const st0 = latestStatement(card)!;
   // compras ya registradas para el siguiente corte (sin las que son MSI)
   const prox = proximoPago(card, db.msi, compras?.[card.id]?.lista ?? [], st0);
   const comprasProx = compras ? prox.comprasTotal : undefined;
   const res = buildPlan(plan, card, db.msi, db.payments, today, comprasProx);
-  const guardado = db.plan?.cardId === card.id;
-  const setPlan = (p: PlanConfig) => save("plan", p);
+  const guardado = !!planDe(db.plan, card.id);
+  // cada tarjeta tiene su propio plan: guardar uno no borra el de las otras
+  const setPlan = (p: PlanConfig) => save("plan", conPlan(db.plan, p));
   const st = latestStatement(card)!;
   const comprado = compras?.[card.id]?.total ?? 0;
   const deuda = deudaActual(card, db.payments, st, comprado);
@@ -259,9 +261,9 @@ export default function Plan() {
 }
 
 /** Tarjetas para elegir de cuál es el plan, con el mismo color y banco que en «Tarjetas». */
-function SelectorTarjeta({ cards, actual, conPlan, onSelect }: { cards: CardT[]; actual: string; conPlan?: string; onSelect: (id: string) => void }) {
+function SelectorTarjeta({ cards, actual, conPlan, onSelect }: { cards: CardT[]; actual: string; conPlan: string[]; onSelect: (id: string) => void }) {
   return (
-    <Section title={cards.length > 1 ? "¿De qué tarjeta es el plan?" : "Tarjeta del plan"}>
+    <Section title={cards.length > 1 ? "Elige la tarjeta (cada una tiene su plan)" : "Tarjeta del plan"}>
       <div role="radiogroup" aria-label="Tarjeta del plan" className="-mx-4 flex snap-x snap-mandatory scroll-px-4 gap-3 overflow-x-auto px-4 py-1 [scrollbar-width:none] sm:mx-0 sm:py-0 sm:grid sm:grid-cols-3 sm:overflow-visible sm:px-0 sm:pb-0 lg:grid-cols-4">
         {cards.map((c) => {
           const on = c.id === actual;
@@ -281,7 +283,7 @@ function SelectorTarjeta({ cards, actual, conPlan, onSelect }: { cards: CardT[];
               <CardVisual card={c} />
               <span className="mt-1.5 flex min-h-6 items-center justify-between gap-1 px-1 text-xs">
                 <span className={cx("truncate", on ? "font-semibold" : "text-muted")}>{c.banco} {c.nombre}</span>
-                {conPlan === c.id && <span className="shrink-0 whitespace-nowrap"><Badge tone="accent">con plan</Badge></span>}
+                {conPlan.includes(c.id) && <span className="shrink-0 whitespace-nowrap"><Badge tone="accent">con plan</Badge></span>}
               </span>
             </button>
           );

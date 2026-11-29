@@ -20,7 +20,8 @@ import { addMonthKey, daysBetween, fdate, fmonth, fshort, monthKey } from "@/lib
 import { abonadoDesdeCorte, deudaActual, latestStatement, projectCuts, proximoPago } from "@/lib/finance";
 import { loanSummary } from "@/lib/loan";
 import { mxn } from "@/lib/money";
-import { buildPlan } from "@/lib/plan";
+import { buildPlan, listaPlanes, planDe } from "@/lib/plan";
+import type { Card as CardT, PlanConfig } from "@/lib/types";
 
 const mesCorto = (k: string) => fmonth(k).split(" ")[0].slice(0, 3);
 const PUNTO = { rojo: "bg-danger", ambar: "bg-warn", info: "bg-muted" } as const;
@@ -87,17 +88,21 @@ export default function Resumen() {
   for (const c of creditos(db.cards)) {
     const stc = latestStatement(c);
     const prox = stc && compras ? proximoPago(c, db.msi, compras[c.id]?.lista ?? [], stc).comprasTotal : undefined;
-    for (const r of projectCuts(c, db.msi, db.plan?.cardId === c.id ? db.plan.comprasEstimadas : 0, 7, prox)) {
+    for (const r of projectCuts(c, db.msi, planDe(db.plan, c.id)?.comprasEstimadas ?? 0, 7, prox)) {
       const k = monthKey(r.limite);
       vence.set(k, (vence.get(k) ?? 0) + r.total);
     }
   }
   const venceMeses = [...vence.keys()].sort().slice(0, 7);
 
-  // Deuda proyectada con el plan
-  const plan = db.plan && db.cards.find((c) => c.id === db.plan!.cardId);
+  // Deuda proyectada con el plan (si hay varios, el de la tarjeta con más deuda)
+  const conTarjeta = listaPlanes(db.plan)
+    .map((p) => ({ p, c: db.cards.find((c) => c.id === p.cardId) }))
+    .filter((x): x is { p: PlanConfig; c: CardT } => !!x.c && !!latestStatement(x.c))
+    .sort((a, b) => latestStatement(b.c)!.saldoTotal - latestStatement(a.c)!.saldoTotal)[0];
+  const plan = conTarjeta?.c;
   const stPlan = plan ? latestStatement(plan) : null;
-  const planRes = plan && db.plan ? buildPlan(db.plan, plan, db.msi, db.payments, today, stPlan && compras ? proximoPago(plan, db.msi, compras[plan.id]?.lista ?? [], stPlan).comprasTotal : undefined) : null;
+  const planRes = conTarjeta && plan ? buildPlan(conTarjeta.p, plan, db.msi, db.payments, today, stPlan && compras ? proximoPago(plan, db.msi, compras[plan.id]?.lista ?? [], stPlan).comprasTotal : undefined) : null;
   let deudaSerie: { v: number[]; l: string[] } | null = null;
   if (planRes?.weeks.length) {
     const fin = planRes.liquidacion ? planRes.weeks.indexOf(planRes.liquidacion) + 1 : planRes.weeks.length;

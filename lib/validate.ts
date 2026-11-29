@@ -82,13 +82,18 @@ export function validateValue(key: DBKey | `tx:${string}`, v: unknown): boolean 
       return list(v, PAYMENT, (o) => o.destino === "card" || o.destino === "loan");
     case "plan": {
       if (v === null) return true;
-      if (!shape(v, { cardId: "str", inicio: "date" })) return false;
-      const p = v as Record<string, unknown>;
-      return (
-        ok(p.comprasEstimadas, "num") &&
-        Array.isArray(p.semanal) && p.semanal.length <= 200 && p.semanal.every((s) => shape(s, { desde: "date", monto: "num" })) &&
-        Array.isArray(p.extras) && p.extras.length <= 500 && p.extras.every((s) => shape(s, { fecha: "date", monto: "num", nota: "str?" }))
-      );
+      // un plan por tarjeta; los respaldos viejos traen un solo plan (objeto)
+      const lista = Array.isArray(v) ? v : [v];
+      if (lista.length > 30 || new Set(lista.map((p) => (p as { cardId?: unknown })?.cardId)).size !== lista.length) return false;
+      return lista.every((v) => {
+        if (!shape(v, { cardId: "str", inicio: "date" })) return false;
+        const p = v as Record<string, unknown>;
+        return (
+          ok(p.comprasEstimadas, "num") &&
+          Array.isArray(p.semanal) && p.semanal.length <= 200 && p.semanal.every((s) => shape(s, { desde: "date", monto: "num" })) &&
+          Array.isArray(p.extras) && p.extras.length <= 500 && p.extras.every((s) => shape(s, { fecha: "date", monto: "num", nota: "str?" }))
+        );
+      });
     }
     case "fijos":
       return list(v, FIJO, (o) => (o.tipo === undefined || o.tipo === "gasto" || o.tipo === "ingreso") && (o.frecuencia === undefined || o.frecuencia === "semanal") && (o.dia as number) >= 1 && (o.dia as number) <= (o.frecuencia === "semanal" ? 7 : 31) && (o.monto as number) > 0 && (o.desde === undefined || (typeof o.desde === "string" && /^\d{4}-(0[1-9]|1[0-2])$/.test(o.desde))));

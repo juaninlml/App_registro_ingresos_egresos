@@ -3,6 +3,7 @@ import { esCredito, esDebito } from "./cuentas";
 import { SEMANAS_MES, aplica, cuandoFijo, montoMensual } from "./fijos";
 import { latestStatement, proximoPago } from "./finance";
 import { loanSummary } from "./loan";
+import { planDe } from "./plan";
 import { mxn, round2 } from "./money";
 import { PAGO_TARJETA, type Apartado, type Card, type DB, type ISODate, type Transaction } from "./types";
 
@@ -44,8 +45,8 @@ export interface Capacidad {
 
 /** Abono semanal del plan vigente esta semana (0 si no hay). */
 function abonoSemanal(db: DB, cardId: string, today: ISODate): number {
-  const plan = db.plan;
-  if (!plan || plan.cardId !== cardId) return 0;
+  const plan = planDe(db.plan, cardId);
+  if (!plan) return 0;
   let monto = 0;
   let desde = "";
   for (const s of plan.semanal) {

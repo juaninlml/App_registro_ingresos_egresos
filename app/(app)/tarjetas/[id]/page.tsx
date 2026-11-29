@@ -14,6 +14,7 @@ import { Badge, Btn, Card, Empty, Field, Input, Modal, NumInput, PageHeader, Pla
 import { addDays, addMonths, daysBetween, fdate, fshort, isISO, nextBusinessDay } from "@/lib/dates";
 import { abonadoDesdeCorte, creditoMsi, deudaActual, latestStatement, msiInfo, primerCorteSugerido, proximoPago } from "@/lib/finance";
 import { mxn, round2, uid } from "@/lib/money";
+import { planDe, sinPlan } from "@/lib/plan";
 import type { Msi, Payment, Statement } from "@/lib/types";
 
 export default function TarjetaDetalle() {
@@ -59,7 +60,7 @@ export default function TarjetaDetalle() {
       { key: "payments", value: db.payments.filter((p) => !mios.includes(p)) },
       { key: "cards", value: db.cards.filter((x) => x.id !== c.id) },
     ];
-    if (db.plan?.cardId === c.id) writes.push({ key: "plan", value: null });
+    if (planDe(db.plan, c.id)) writes.push({ key: "plan", value: sinPlan(db.plan, c.id) });
     // los movimientos de pago a esta tarjeta se quedan, pero ya sin apuntar a una tarjeta que no existe
     try {
       for (const month of new Set(mios.filter((p) => p.txId).map((p) => p.fecha.slice(0, 7)))) {

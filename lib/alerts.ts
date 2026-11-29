@@ -3,7 +3,7 @@ import { creditos } from "./cuentas";
 import { abonadoDesdeCorte, latestStatement } from "./finance";
 import { loanSummary } from "./loan";
 import { mxn } from "./money";
-import { buildPlan } from "./plan";
+import { buildPlan, listaPlanes } from "./plan";
 import type { DB, ISODate } from "./types";
 import { fdate } from "./dates";
 
@@ -64,15 +64,15 @@ export function buildAlerts(db: DB, today: ISODate): Alert[] {
     }
   }
 
-  if (db.plan) {
-    const card = db.cards.find((c) => c.id === db.plan!.cardId);
+  for (const plan of listaPlanes(db.plan)) {
+    const card = db.cards.find((c) => c.id === plan.cardId);
     if (card) {
-      const r = buildPlan(db.plan, card, db.msi, db.payments, today);
+      const r = buildPlan(plan, card, db.msi, db.payments, today);
       const w = r.weeks.find((x) => x.domingo >= today && x.pendiente > 0 && daysBetween(today, x.lunes) <= 42);
       if (w) {
         out.push({
           nivel: "ambar",
-          titulo: `Plan de abonos · faltarían ${mxn(w.pendiente)}`,
+          titulo: `Plan de abonos ${card.banco} · faltarían ${mxn(w.pendiente)}`,
           detalle: `Semana del ${fdate(w.lunes)} vencen ${mxn(w.vence)}`,
           href: "/plan",
         });

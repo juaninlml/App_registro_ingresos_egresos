@@ -8,11 +8,12 @@ import { fdate, fshort } from "@/lib/dates";
 import { creditos } from "@/lib/cuentas";
 import { latestStatement, projectCuts, proximoPago } from "@/lib/finance";
 import { mxn } from "@/lib/money";
+import { planDe } from "@/lib/plan";
 
 export default function Proyeccion() {
   const { db } = useData();
   const [sel, setSel] = useState("");
-  const [compras, setCompras] = useState<number | "">(db.plan?.comprasEstimadas ?? 0);
+  const [compras, setCompras] = useState<number | "">(planDe(db.plan, creditos(db.cards)[0]?.id ?? "")?.comprasEstimadas ?? 0);
   const comprasCredito = useComprasCredito();
   const credito = creditos(db.cards);
   const card = credito.find((c) => c.id === sel) ?? credito[0];
