@@ -24,6 +24,7 @@ export const isColorId = (c: unknown): c is ColorId => typeof c === "string" && 
 /** Bancos frecuentes, con un color sugerido. «Otro» permite escribir cualquier nombre. */
 export const BANCOS: { nombre: string; color: ColorId }[] = [
   { nombre: "Santander", color: "rojo" },
+  { nombre: "Mercado Pago", color: "azul" },
   { nombre: "BBVA", color: "azul" },
   { nombre: "Banamex", color: "marino" },
   { nombre: "Banorte", color: "rojo" },

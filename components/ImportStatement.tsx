@@ -149,7 +149,7 @@ export function ImportStatement({ card, open, onClose, onCreated }: { card: Card
             Sube el PDF y la app leerá fechas, pagos y cargos a meses. Antes de guardar podrás revisar y corregir todo.
           </p>
           <p className="rounded-xl bg-accent-soft p-3 text-xs text-accent-text">
-            El PDF se lee en tu propio dispositivo: no se envía a ningún servidor ni servicio externo. Tarda alrededor de un minuto y está pensado para estados de cuenta de Santander.
+            El PDF se lee en tu propio dispositivo: no se envía a ningún servidor ni servicio externo. Funciona con estados de cuenta de Santander (escaneados: tarda alrededor de un minuto) y de Mercado Pago (unos segundos).
           </p>
           <input ref={input} type="file" accept="application/pdf" onChange={(e) => e.target.files?.[0] && void leer(e.target.files[0])} className="block w-full text-sm file:mr-3 file:rounded-xl file:border-0 file:bg-accent file:px-4 file:py-2 file:text-sm file:font-medium file:text-accent-fg" />
           {err && <p role="alert" className="text-sm text-danger">{err}</p>}
