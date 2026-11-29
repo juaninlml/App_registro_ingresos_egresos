@@ -137,7 +137,7 @@ function TuMes({ c, promedio, onVariable }: { c: Capacidad; promedio: number | n
 function FilaApartado({ f, i, onMeter, onSacar, onEditar }: { f: Reparto; i: number; onMeter: () => void; onSacar: () => void; onEditar: () => void }) {
   const a = f.apartado;
   const c = colorApartado(a, i);
-  const atrasado = f.necesario !== null && f.sugerido + 1 < f.necesario;
+  const atrasado = !f.empieza && f.necesario !== null && f.sugerido + 1 < f.necesario;
   return (
     <li className="row-new">
       <Card className="relative overflow-hidden">
@@ -146,10 +146,11 @@ function FilaApartado({ f, i, onMeter, onSacar, onEditar }: { f: Reparto; i: num
           <button type="button" onClick={onEditar} className="min-w-0 text-left" aria-label={`Editar ${a.nombre}`}>
             <div className="truncate text-sm font-semibold">{a.nombre}</div>
             <div className="text-xs text-muted">
-              {a.meta ? <>Meta <span className="num">{mxn(a.meta)}</span>{a.fecha && <> para el {fdate(a.fecha)}</>}</> : "Sin meta: ahorro libre"}
+              {a.meta ? <>Meta <span className="num">{mxn(a.meta)}</span></> : "Sin meta: ahorro libre"}
+              {(a.inicio || a.fecha) && <> · {a.inicio ? `del ${fdate(a.inicio)}` : "desde ya"}{a.fecha ? ` al ${fdate(a.fecha)}` : ""}</>}
             </div>
           </button>
-          {f.completo ? <Badge tone="ok">¡Completo!</Badge> : atrasado ? <Badge tone="warn">No alcanza para la fecha</Badge> : null}
+          {f.completo ? <Badge tone="ok">¡Completo!</Badge> : f.empieza ? <Badge tone="accent">Empieza en {fmonth(monthKey(f.empieza)).split(" ")[0]}</Badge> : atrasado ? <Badge tone="warn">No alcanza para la fecha</Badge> : null}
         </div>
         <div className="mt-2 flex items-baseline gap-1.5 pl-1">
           <span className="text-2xl font-semibold"><AnimatedNumber value={f.ahorrado} tone={{ up: "ok", down: "danger" }} /></span>
@@ -158,7 +159,9 @@ function FilaApartado({ f, i, onMeter, onSacar, onEditar }: { f: Reparto; i: num
         {a.meta && <div className="mt-2 pl-1"><Progress value={f.ahorrado} max={a.meta} tone={f.completo ? "ok" : "accent"} label={`Avance de ${a.nombre}`} /></div>}
         {!f.completo && (
           <p className="mt-2 pl-1 text-xs text-muted">
-            {f.sugerido > 0 ? (
+            {f.empieza ? (
+              f.necesario ? <>Desde el {fdate(f.empieza)}: aparta <span className="num font-semibold text-fg">{mxn(Math.ceil(f.necesario))}</span> al mes{f.llegas && <> · llegas en {fmonth(monthKey(f.llegas))}</>}</> : <>Empiezas a apartar el {fdate(f.empieza)}.</>
+            ) : f.sugerido > 0 ? (
               <>Aparta <span className="num font-semibold text-fg">{mxn(f.sugerido)}</span> al mes{f.llegas && <> · llegas en {fmonth(monthKey(f.llegas))}</>}</>
             ) : (
               "Este mes no queda para este apartado."
@@ -211,7 +214,6 @@ export default function AhorroPage() {
       <PageHeader
         title="Ahorro"
         sub="Ahorra lo que puedes, no lo que quisieras"
-        actions={db.apartados.length > 0 ? <Btn variant="primary" onClick={() => nuevo(null)}><IconMas size={18} />Apartado</Btn> : undefined}
       />
 
       {sinSueldo && (
@@ -230,7 +232,7 @@ export default function AhorroPage() {
         </Section>
       )}
 
-      <Section title="Apartados">
+      <Section title="Apartados" actions={db.apartados.length > 0 ? <Btn small variant="primary" onClick={() => nuevo(null)}><IconMas size={16} />Nuevo apartado</Btn> : undefined}>
         {!reparto ? (
           <Skeleton className="h-40 rounded-2xl" />
         ) : !db.apartados.length ? (
@@ -288,6 +290,11 @@ export default function AhorroPage() {
                   onSacar={() => setMov({ apartado: f.apartado, tipo: "sacar", sugerido: 0 })}
                 />
               ))}
+              <li>
+                <button type="button" onClick={() => nuevo(null)} className="press flex h-full min-h-32 w-full flex-col items-center justify-center gap-1 rounded-2xl border border-dashed border-border p-4 text-sm font-medium text-muted hover:border-accent hover:text-fg">
+                  <IconMas size={20} />Nuevo apartado
+                </button>
+              </li>
             </ul>
           </>
         )}

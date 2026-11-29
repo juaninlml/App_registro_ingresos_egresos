@@ -96,9 +96,10 @@ export function validateValue(key: DBKey | `tx:${string}`, v: unknown): boolean 
       return (
         Array.isArray(v) && v.length <= 50 &&
         v.every((o) => {
-          if (!shape(o, { id: "str", nombre: "str", meta: "num?", fecha: "date?", color: "str?" })) return false;
+          if (!shape(o, { id: "str", nombre: "str", meta: "num?", inicio: "date?", fecha: "date?", color: "str?" })) return false;
           const a = o as Record<string, unknown>;
           return (
+            !(a.inicio && a.fecha && String(a.inicio) > String(a.fecha)) &&
             String(a.nombre).trim().length > 0 && String(a.nombre).length <= 60 &&
             (a.meta === undefined || (a.meta as number) > 0) &&
             Array.isArray(a.movimientos) && a.movimientos.length <= 2000 &&

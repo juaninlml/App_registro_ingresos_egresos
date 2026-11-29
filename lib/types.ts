@@ -151,7 +151,8 @@ export interface Apartado {
   id: string;
   nombre: string;
   meta?: number; // cuánto quieres juntar (sin meta = ahorro libre)
-  fecha?: ISODate; // para cuándo lo quieres (opcional)
+  inicio?: ISODate; // desde cuándo empiezas a apartar (sin valor = desde ya)
+  fecha?: ISODate; // para cuándo lo quieres: hasta cuándo apartas (opcional)
   color?: string; // id de color (ver components/CardVisual.tsx)
   movimientos: MovApartado[];
 }

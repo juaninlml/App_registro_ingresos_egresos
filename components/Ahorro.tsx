@@ -5,7 +5,7 @@ import { CuentaSelect } from "@/components/Cuentas";
 import { useData } from "@/components/DataProvider";
 import { Segmented, useToast } from "@/components/motion";
 import { Btn, Field, Input, Modal, NumInput, Select } from "@/components/ui";
-import { ahorrado } from "@/lib/ahorro";
+import { ahorrado, mesesHasta } from "@/lib/ahorro";
 import { esDebito } from "@/lib/cuentas";
 import { DIAS_SEMANA, SEMANAS_MES } from "@/lib/fijos";
 import { monthKey } from "@/lib/dates";
@@ -143,10 +143,20 @@ function ApartadoForm({ apartado, plantilla, onDone }: { apartado: Apartado | nu
   const [f, setF] = useState({
     nombre: apartado?.nombre ?? plantilla?.nombre ?? "",
     meta: (apartado?.meta ?? plantilla?.meta ?? "") as number | "",
+    inicio: apartado?.inicio ?? "",
     fecha: apartado?.fecha ?? "",
     color: (apartado?.color ?? plantilla?.color ?? COLORES_APARTADO[db.apartados.length % COLORES_APARTADO.length]) as string,
     inicial: "" as number | "",
   });
+
+  // con meta y fecha de fin: cuánto tocaría al mes
+  const plan = (() => {
+    if (f.meta === "" || !(Number(f.meta) > 0) || !f.fecha) return null;
+    const desde = f.inicio && f.inicio > today ? f.inicio : today;
+    const ya = apartado ? Math.max(0, ahorrado(apartado)) : Number(f.inicial) || 0;
+    const meses = mesesHasta(desde, f.fecha);
+    return { meses, mensual: Math.ceil(Math.max(0, Number(f.meta) - ya) / meses) };
+  })();
 
   async function guardar(e: React.FormEvent) {
     e.preventDefault();
@@ -155,6 +165,8 @@ function ApartadoForm({ apartado, plantilla, onDone }: { apartado: Apartado | nu
       id: apartado?.id ?? uid(),
       nombre: f.nombre.trim(),
       meta: f.meta === "" || Number(f.meta) <= 0 ? undefined : round2(Number(f.meta)),
+      // empezar hoy o antes es lo mismo que «desde ya»
+      inicio: f.inicio && f.inicio > today ? f.inicio : undefined,
       fecha: f.fecha || undefined,
       color: f.color,
       movimientos: apartado?.movimientos ?? (inicial > 0 ? [{ id: uid(), fecha: today, monto: inicial, nota: "Lo que ya tenía", inicial: true }] : []),
@@ -181,8 +193,20 @@ function ApartadoForm({ apartado, plantilla, onDone }: { apartado: Apartado | nu
       <div className="col-span-2">
         <Field label="¿Para qué es?"><Input value={f.nombre} onChange={(e) => setF({ ...f, nombre: e.target.value })} required maxLength={60} placeholder="Fondo de emergencia, viaje, enganche…" autoFocus data-autofocus /></Field>
       </div>
-      <Field label="Meta" hint="Opcional"><NumInput value={f.meta} onChange={(n) => setF({ ...f, meta: n })} min={0} placeholder="Sin meta" /></Field>
-      <Field label="Para cuándo" hint="Opcional"><Input type="date" value={f.fecha} min={today} onChange={(e) => setF({ ...f, fecha: e.target.value })} /></Field>
+      <div className="col-span-2">
+        <Field label="Meta" hint="Opcional: cuánto quieres juntar"><NumInput value={f.meta} onChange={(n) => setF({ ...f, meta: n })} min={0} placeholder="Sin meta" /></Field>
+      </div>
+      <Field label="Empiezo" hint="Vacío: desde ya">
+        <Input type="date" value={f.inicio} min={today} max={f.fecha || undefined} onChange={(e) => setF({ ...f, inicio: e.target.value })} />
+      </Field>
+      <Field label="Termino" hint="Opcional: para cuándo lo quieres">
+        <Input type="date" value={f.fecha} min={f.inicio && f.inicio > today ? f.inicio : today} onChange={(e) => setF({ ...f, fecha: e.target.value })} />
+      </Field>
+      {plan && (
+        <p className="col-span-2 -mt-1 rounded-xl bg-surface-2 px-3 py-2 text-xs text-muted">
+          Son {plan.meses} {plan.meses === 1 ? "mes" : "meses"} de aportaciones: <span className="num font-semibold text-fg">{mxn(plan.mensual)}</span> al mes.
+        </p>
+      )}
       {!apartado && (
         <div className="col-span-2">
           <Field label="¿Ya tienes algo juntado?" hint="Opcional: lo que ya tienes guardado para esto"><NumInput value={f.inicial} onChange={(n) => setF({ ...f, inicial: n })} min={0} placeholder="0.00" /></Field>

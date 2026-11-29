@@ -153,6 +153,8 @@ export interface Reparto {
   sugerido: number; // lo que te toca apartar al mes con lo que puedes
   llegas: ISODate | null; // a ese ritmo, cuándo completas la meta
   completo: boolean;
+  /** Empieza en un mes futuro: este mes no se le aparta nada. */
+  empieza: ISODate | null;
 }
 
 export interface Resultado {
@@ -176,17 +178,20 @@ export function repartir(apartados: Apartado[], puedes: number, today: ISODate):
     const ah = ahorrado(a);
     const inicioMes = round2(ah - apartadoEnMes([a], mes));
     const faltaPlan = a.meta ? round2(Math.max(0, a.meta - inicioMes)) : null;
-    const necesario = faltaPlan !== null && faltaPlan > 0 && a.fecha ? round2(faltaPlan / mesesHasta(today, a.fecha)) : null;
+    // si empieza en un mes futuro, las aportaciones se cuentan desde ese día
+    const empieza = a.inicio && monthKey(a.inicio) > mes ? a.inicio : null;
+    const necesario = faltaPlan !== null && faltaPlan > 0 && a.fecha ? round2(faltaPlan / mesesHasta(empieza ?? today, a.fecha)) : null;
     const falta = a.meta ? round2(Math.max(0, a.meta - ah)) : null;
-    return { apartado: a, ahorrado: ah, falta, faltaPlan, necesario, completo: falta === 0 };
+    return { apartado: a, ahorrado: ah, falta, faltaPlan, necesario, completo: falta === 0, empieza };
   });
+  const activos = base.filter((x) => !x.empieza);
   const disponible = Math.max(0, puedes);
-  const necesarioTotal = round2(base.reduce((s, x) => s + (x.necesario ?? 0), 0));
+  const necesarioTotal = round2(activos.reduce((s, x) => s + (x.necesario ?? 0), 0));
   const alcanza = necesarioTotal <= disponible + 0.005;
   const factor = necesarioTotal > 0 ? Math.min(1, disponible / necesarioTotal) : 0;
 
   const sugerido = new Map<string, number>();
-  for (const x of base) {
+  for (const x of activos) {
     if (!x.necesario) continue;
     // si alcanza, se redondea hacia arriba (a pesos completos) para llegar a tiempo
     sugerido.set(x.apartado.id, factor >= 1 ? Math.min(Math.ceil(x.necesario), Math.ceil(x.faltaPlan!)) : piso(x.necesario * factor));
@@ -194,7 +199,7 @@ export function repartir(apartados: Apartado[], puedes: number, today: ISODate):
   let resto = disponible - [...sugerido.values()].reduce((s, v) => s + v, 0);
 
   // lo que sobra: a las metas sin fecha (sin pasarse de lo que les falta), por partes iguales
-  let abiertas = base.filter((x) => x.faltaPlan !== 0 && !x.necesario);
+  let abiertas = activos.filter((x) => x.faltaPlan !== 0 && !x.necesario);
   while (resto >= 1 && abiertas.length) {
     const parte = resto / abiertas.length;
     // las que se llenan con menos de una parte reciben solo lo que les falta; el resto se vuelve a repartir
@@ -213,8 +218,9 @@ export function repartir(apartados: Apartado[], puedes: number, today: ISODate):
 
   const filas: Reparto[] = base.map(({ faltaPlan, ...x }) => {
     const s = piso(sugerido.get(x.apartado.id) ?? 0);
-    // este mes cuenta como la primera aportación
-    const llegas = !x.completo && faltaPlan !== null && faltaPlan > 0 && s > 0 ? addMonths(today, Math.ceil(faltaPlan / s) - 1) : null;
+    // este mes (o el mes en que empieza) cuenta como la primera aportación
+    const ritmo = x.empieza ? Math.ceil(x.necesario ?? 0) : s;
+    const llegas = !x.completo && faltaPlan !== null && faltaPlan > 0 && ritmo > 0 ? addMonths(x.empieza ?? today, Math.ceil(faltaPlan / ritmo) - 1) : null;
     return { ...x, sugerido: s, llegas };
   });
   const asignado = filas.reduce((s, f) => s + f.sugerido, 0);

@@ -124,6 +124,22 @@ describe("apartados", () => {
     assert.equal(r.filas[0].llegas, "2027-04-28");
   });
 
+  it("un apartado que empieza en otro mes no toma dinero de este mes", () => {
+    // enganche: 6,000 de marzo a agosto 2027; este mes todo lo que puedes va al libre
+    const r = repartir([ap("enganche", { meta: 6000, inicio: "2027-03-01", fecha: "2027-08-01" }), ap("libre")], 3000, hoy);
+    const [enganche, libre] = r.filas;
+    assert.equal(enganche.empieza, "2027-03-01");
+    assert.equal(enganche.sugerido, 0);
+    assert.equal(enganche.necesario, 1200); // 6,000 / 5 aportaciones (mar–jul, antes del 1 de agosto)
+    assert.equal(enganche.llegas, "2027-07-01");
+    assert.equal(libre.sugerido, 3000);
+    assert.ok(r.alcanza);
+    // si empieza este mes, ya cuenta como activo
+    const ya = repartir([ap("x", { meta: 600, inicio: "2026-11-30", fecha: "2027-05-28" })], 3000, hoy);
+    assert.equal(ya.filas[0].empieza, null);
+    assert.equal(ya.filas[0].sugerido, 100);
+  });
+
   it("si no puedes ahorrar nada, no sugiere apartar", () => {
     const r = repartir([ap("a", { meta: 1000, fecha: "2027-01-28" }), ap("b")], -500, hoy);
     assert.deepEqual(r.filas.map((f) => f.sugerido), [0, 0]);
@@ -140,6 +156,8 @@ describe("apartados", () => {
     assert.ok(!validateValue("apartados", [{ ...ap("a"), meta: 0 }]));
     assert.ok(!validateValue("apartados", [{ ...ap("a"), movimientos: [{ id: "1", fecha: "2026-11-01", monto: 0 }] }]));
     assert.ok(!validateValue("apartados", [{ id: "a", nombre: "x" }]));
+    assert.ok(validateValue("apartados", [ap("a", { inicio: "2027-01-01", fecha: "2027-06-01" })]));
+    assert.ok(!validateValue("apartados", [ap("a", { inicio: "2027-06-02", fecha: "2027-06-01" })]));
     assert.ok(!validateValue("apartados", [{ ...ap("a"), movimientos: [{ id: "1", fecha: "2026-11-01", monto: 5, inicial: "sí" }] }]));
   });
 });
