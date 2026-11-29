@@ -59,7 +59,7 @@ export default function Resumen() {
   const ingresosMes = actual.ing + fijosCobrar;
 
   async function pagarFijo(x: FijoDelMes) {
-    const t = movimientoDeFijo(x.fijo, mes, today);
+    const t = movimientoDeFijo(x.fijo, x.fecha, today);
     const m = t.fecha.slice(0, 7);
     try {
       if (await commit([{ key: `tx:${m}`, value: [...(await readTxMonth(m)), t] }])) {

@@ -57,6 +57,12 @@ describe("lo que puedes ahorrar", () => {
     assert.equal(manual.puedes, 2900);
   });
 
+  it("un sueldo semanal cuenta lo de un mes promedio", () => {
+    const semanal = capacidadAhorro({ ...db, fijos: [{ id: "w", tipo: "ingreso", frecuencia: "semanal", nombre: "Sueldo semanal", monto: 4500, dia: 5, categoria: "Sueldo", metodo: "d1" }] }, hoy, {}, 0);
+    assert.equal(semanal.ingresosTotal, 19500); // 4,500 × 52 / 12
+    assert.match(semanal.ingresos[0].detalle ?? "", /cada viernes/);
+  });
+
   it("el día a día solo cuenta débito y efectivo, sin fijos, pagos de tarjeta ni transferencias", () => {
     const txs: Transaction[] = [
       { id: "1", fecha: "2026-10-02", tipo: "gasto", monto: 100, categoria: "Comida", metodo: "d1" },

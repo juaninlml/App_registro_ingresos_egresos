@@ -1,6 +1,6 @@
 import { addMonthKey, addMonths, monthKey, monthsDiff } from "./dates";
 import { esCredito, esDebito } from "./cuentas";
-import { aplica } from "./fijos";
+import { SEMANAS_MES, aplica, cuandoFijo, montoMensual } from "./fijos";
 import { latestStatement, proximoPago } from "./finance";
 import { loanSummary } from "./loan";
 import { mxn, round2 } from "./money";
@@ -12,8 +12,7 @@ import { PAGO_TARJETA, type Apartado, type Card, type DB, type ISODate, type Tra
  * puedes apartar cada mes, y se reparte entre tus apartados (metas).
  */
 
-/** Semanas promedio de un mes (52 semanas / 12 meses). */
-export const SEMANAS_MES = 52 / 12;
+export { SEMANAS_MES };
 
 export interface Renglon {
   id: string;
@@ -99,11 +98,13 @@ export function capacidadAhorro(db: DB, today: ISODate, compras: Record<string, 
   const mes = monthKey(today);
   const vigentes = db.fijos.filter((f) => aplica(f, mes));
 
-  const ingresos: Renglon[] = vigentes.filter((f) => f.tipo === "ingreso").map((f) => ({ id: f.id, nombre: f.nombre, monto: f.monto, detalle: `Día ${f.dia}` }));
+  // los semanales cuentan lo de un mes promedio (52 semanas / 12 meses)
+  const renglon = (f: (typeof vigentes)[number]): Renglon => ({ id: f.id, nombre: f.nombre, monto: montoMensual(f), detalle: f.frecuencia === "semanal" ? `${mxn(f.monto)} ${cuandoFijo(f).toLowerCase()}` : cuandoFijo(f) });
+  const ingresos: Renglon[] = vigentes.filter((f) => f.tipo === "ingreso").map(renglon);
   const gastos = vigentes.filter((f) => f.tipo !== "ingreso");
   const conCredito = (f: (typeof gastos)[number]) => esCredito(db.cards.find((c) => c.id === f.metodo));
-  const fijos: Renglon[] = gastos.filter((f) => !conCredito(f)).map((f) => ({ id: f.id, nombre: f.nombre, monto: f.monto, detalle: `Día ${f.dia}` }));
-  const fijosCredito = round2(gastos.filter(conCredito).reduce((s, f) => s + f.monto, 0));
+  const fijos: Renglon[] = gastos.filter((f) => !conCredito(f)).map(renglon);
+  const fijosCredito = round2(gastos.filter(conCredito).reduce((s, f) => s + montoMensual(f), 0));
 
   const tarjetas = db.cards.filter((c) => !esDebito(c)).map((c) => pagoMensualTarjeta(c, db, compras[c.id] ?? [], today)).filter((r): r is Renglon => !!r);
   const creditos: Renglon[] = db.loans

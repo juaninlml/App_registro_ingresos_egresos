@@ -65,7 +65,11 @@ function TuMes({ c, promedio, onVariable }: { c: Capacidad; promedio: number | n
             <AnimatedNumber value={c.puedes < 0 ? c.puedes : puedes} tone={{ up: "ok", down: "danger" }} />
           </div>
           {c.puedes > 0 && (
-            <div className="num mt-0.5 text-xs text-muted">≈ {mxn(Math.floor(c.puedes / 2))} por quincena · {mxn(Math.floor(c.puedes / SEMANAS_MES))} por semana</div>
+            <div className="num mt-0.5 text-xs text-muted">
+              {db.fijos.some((f) => f.tipo === "ingreso" && f.frecuencia === "semanal")
+                ? <>≈ {mxn(Math.floor(c.puedes / SEMANAS_MES))} por semana · {mxn(Math.floor(c.puedes / 2))} por quincena</>
+                : <>≈ {mxn(Math.floor(c.puedes / 2))} por quincena · {mxn(Math.floor(c.puedes / SEMANAS_MES))} por semana</>}
+            </div>
           )}
         </div>
         {c.puedes > 0 && meta !== puedes && (
@@ -219,9 +223,12 @@ export default function AhorroPage() {
         </Section>
       )}
 
-      <Section title={`Tu mes · ${fmonth(mes)}`}>
-        {c ? <TuMes c={c} promedio={promedio} onVariable={() => setVariable(true)} /> : <Skeleton className="h-80 rounded-2xl" />}
-      </Section>
+      {/* sin sueldo el cálculo solo diría «no alcanza»: primero se pide el sueldo */}
+      {!sinSueldo && (
+        <Section title={`Tu mes · ${fmonth(mes)}`}>
+          {c ? <TuMes c={c} promedio={promedio} onVariable={() => setVariable(true)} /> : <Skeleton className="h-80 rounded-2xl" />}
+        </Section>
+      )}
 
       <Section title="Apartados">
         {!reparto ? (

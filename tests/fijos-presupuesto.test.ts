@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { fechaFijo, fijosDelMes, porCobrar, porPagar } from "../lib/fijos";
+import { cuandoFijo, fechaFijo, fechasSemanales, fijosDelMes, montoMensual, porCobrar, porPagar } from "../lib/fijos";
+import { validateValue } from "../lib/validate";
 import { gastadoPorCategoria, libreParaGastar, nivelPresupuesto } from "../lib/presupuesto";
 import type { Card, GastoFijo, Transaction } from "../lib/types";
 
@@ -54,5 +55,39 @@ describe("presupuesto", () => {
 
   it("lo libre para gastar descuenta la meta de ahorro", () => {
     assert.equal(libreParaGastar(20000, 15000, 3000), 2000);
+  });
+});
+
+describe("fijos semanales", () => {
+  const raya: GastoFijo = { id: "w1", tipo: "ingreso", frecuencia: "semanal", nombre: "Sueldo semanal", monto: 4000, dia: 5, categoria: "Sueldo", metodo: "d1" };
+
+  it("tocan cada semana el mismo día (4 o 5 veces al mes)", () => {
+    assert.deepEqual(fechasSemanales(raya, "2026-11"), ["2026-11-06", "2026-11-13", "2026-11-20", "2026-11-27"]);
+    assert.equal(fechasSemanales(raya, "2027-01").length, 5);
+    assert.deepEqual(fechasSemanales({ dia: 7 }, "2026-11").slice(0, 2), ["2026-11-01", "2026-11-08"]); // domingo
+    assert.equal(cuandoFijo(raya), "Cada viernes");
+    assert.equal(cuandoFijo({ dia: 15 }), "Día 15");
+  });
+
+  it("cada cobro registrado marca una semana, en orden", () => {
+    const cobros: Transaction[] = [
+      { id: "a", fecha: "2026-11-06", tipo: "ingreso", monto: 4000, categoria: "Sueldo", metodo: "d1", fijoId: "w1" },
+      { id: "b", fecha: "2026-11-16", tipo: "ingreso", monto: 4000, categoria: "Sueldo", metodo: "d1", fijoId: "w1" },
+    ];
+    const lista = fijosDelMes([raya], cobros, "2026-11", "2026-11-21", cards);
+    assert.deepEqual(lista.map((x) => x.estado), ["pagado", "pagado", "vencido", "proximo"]);
+    assert.equal(new Set(lista.map((x) => x.clave)).size, 4);
+    assert.equal(porCobrar(lista), 8000);
+  });
+
+  it("para ahorrar cuentan como un mes promedio (52 semanas / 12)", () => {
+    assert.equal(montoMensual(raya), 17333.33);
+    assert.equal(montoMensual({ monto: 300 }), 300);
+  });
+
+  it("valida el día de la semana", () => {
+    assert.ok(validateValue("fijos", [raya]));
+    assert.ok(!validateValue("fijos", [{ ...raya, dia: 8 }]));
+    assert.ok(!validateValue("fijos", [{ ...raya, frecuencia: "diaria" }]));
   });
 });

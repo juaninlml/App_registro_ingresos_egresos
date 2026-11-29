@@ -91,7 +91,7 @@ export function validateValue(key: DBKey | `tx:${string}`, v: unknown): boolean 
       );
     }
     case "fijos":
-      return list(v, FIJO, (o) => (o.tipo === undefined || o.tipo === "gasto" || o.tipo === "ingreso") && (o.dia as number) >= 1 && (o.dia as number) <= 31 && (o.monto as number) > 0 && (o.desde === undefined || (typeof o.desde === "string" && /^\d{4}-(0[1-9]|1[0-2])$/.test(o.desde))));
+      return list(v, FIJO, (o) => (o.tipo === undefined || o.tipo === "gasto" || o.tipo === "ingreso") && (o.frecuencia === undefined || o.frecuencia === "semanal") && (o.dia as number) >= 1 && (o.dia as number) <= (o.frecuencia === "semanal" ? 7 : 31) && (o.monto as number) > 0 && (o.desde === undefined || (typeof o.desde === "string" && /^\d{4}-(0[1-9]|1[0-2])$/.test(o.desde))));
     case "apartados":
       return (
         Array.isArray(v) && v.length <= 50 &&

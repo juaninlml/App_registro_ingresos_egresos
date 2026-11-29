@@ -164,7 +164,7 @@ export default function Movimientos() {
 
   /** Registra el pago de un gasto fijo como movimiento (queda ligado para no contarlo dos veces). */
   async function pagarFijo(x: FijoDelMes) {
-    const t = movimientoDeFijo(x.fijo, monthKey(x.fecha), today);
+    const t = movimientoDeFijo(x.fijo, x.fecha, today);
     marcar(setRecientes, t.id, 2200);
     if (t.fecha >= lunes && t.fecha <= addDays(lunes, 6)) setSelDia(t.fecha);
     if (await add(t)) {
@@ -435,7 +435,7 @@ export default function Movimientos() {
                   {fijosDia.map((x) => {
                     const ingreso = esIngresoFijo(x);
                     return (
-                      <div key={x.fijo.id} className="flex items-center gap-3 rounded-xl border border-dashed border-border py-2.5 pl-2.5 pr-1.5">
+                      <div key={x.clave} className="flex items-center gap-3 rounded-xl border border-dashed border-border py-2.5 pl-2.5 pr-1.5">
                         <span className={cx("grid size-9 shrink-0 place-items-center rounded-full border border-dashed", ingreso ? "border-ok/50 text-ok" : "border-danger/50 text-danger")}>
                           {ingreso ? <IconIngreso size={18} /> : <IconGasto size={18} />}
                         </span>

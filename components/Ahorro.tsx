@@ -4,9 +4,10 @@ import { COLORES, isColorId, type ColorId } from "@/components/CardVisual";
 import { CuentaSelect } from "@/components/Cuentas";
 import { useData } from "@/components/DataProvider";
 import { Segmented, useToast } from "@/components/motion";
-import { Btn, Field, Input, Modal, NumInput } from "@/components/ui";
+import { Btn, Field, Input, Modal, NumInput, Select } from "@/components/ui";
 import { ahorrado } from "@/lib/ahorro";
 import { esDebito } from "@/lib/cuentas";
+import { DIAS_SEMANA, SEMANAS_MES } from "@/lib/fijos";
 import { monthKey } from "@/lib/dates";
 import { mxn, round2, uid } from "@/lib/money";
 import type { Apartado, GastoFijo } from "@/lib/types";
@@ -17,11 +18,15 @@ export const colorApartado = (a: Pick<Apartado, "color">, i = 0) => COLORES[isCo
 
 /* ------------------------------ Sueldo (ingreso fijo) ------------------------------ */
 
-/** Captura rápida del sueldo: crea el ingreso fijo (o los dos de cada quincena). */
+type Frecuencia = "semanal" | "quincenal" | "mensual";
+const POR_MES: Record<Frecuencia, number> = { semanal: SEMANAS_MES, quincenal: 2, mensual: 1 };
+
+/** Captura rápida del sueldo: crea el ingreso fijo (semanal, mensual o los dos de cada quincena). */
 export function SueldoForm({ onDone }: { onDone?: () => void }) {
   const { db, save, today } = useData();
   const toast = useToast();
-  const [frecuencia, setFrecuencia] = useState<"mensual" | "quincenal">("quincenal");
+  const [frecuencia, setFrecuencia] = useState<Frecuencia>("quincenal");
+  const [diaSemana, setDiaSemana] = useState(5); // viernes
   const [monto, setMonto] = useState<number | "">("");
   const [dia, setDia] = useState<number | "">(30);
   const [metodo, setMetodo] = useState(db.cards.find(esDebito)?.id ?? "");
@@ -37,34 +42,44 @@ export function SueldoForm({ onDone }: { onDone?: () => void }) {
             { ...base, id: uid(), nombre: "Sueldo 1ª quincena", monto: m, dia: 15 },
             { ...base, id: uid(), nombre: "Sueldo 2ª quincena", monto: m, dia: 30 },
           ]
-        : [{ ...base, id: uid(), nombre: "Sueldo", monto: m, dia: Math.min(31, Math.max(1, Math.round(Number(dia)))) }];
+        : frecuencia === "semanal"
+          ? [{ ...base, id: uid(), nombre: "Sueldo semanal", frecuencia: "semanal", monto: m, dia: diaSemana }]
+          : [{ ...base, id: uid(), nombre: "Sueldo", monto: m, dia: Math.min(31, Math.max(1, Math.round(Number(dia)))) }];
     onDone?.();
     if (await save("fijos", [...db.fijos, ...nuevos])) {
-      toast({ tone: "ok", title: "Sueldo guardado", detail: `${mxn(frecuencia === "quincenal" ? m * 2 : m)} al mes · queda en tus ingresos fijos` });
+      toast({ tone: "ok", title: "Sueldo guardado", detail: `${frecuencia === "semanal" ? "≈ " : ""}${mxn(round2(m * POR_MES[frecuencia]))} al mes · queda en tus ingresos fijos` });
     }
   }
 
   return (
     <form onSubmit={guardar} className="grid grid-cols-2 gap-3">
       <div className="col-span-2">
-        <Segmented full label="Cada cuánto te pagan" value={frecuencia} onChange={setFrecuencia} options={[{ value: "quincenal", label: "Cada quincena" }, { value: "mensual", label: "Cada mes" }]} />
+        <Segmented full label="Cada cuánto te pagan" value={frecuencia} onChange={setFrecuencia} options={[{ value: "semanal", label: "Semana" }, { value: "quincenal", label: "Quincena" }, { value: "mensual", label: "Mes" }]} />
       </div>
-      <div className={frecuencia === "mensual" ? "" : "col-span-2"}>
-        <Field label={frecuencia === "quincenal" ? "Lo que te llega cada quincena" : "Lo que te llega al mes"} hint="Lo que realmente recibes, ya con descuentos">
+      <div className={frecuencia === "quincenal" ? "col-span-2" : ""}>
+        <Field label={frecuencia === "semanal" ? "Lo que te llega cada semana" : frecuencia === "quincenal" ? "Lo que te llega cada quincena" : "Lo que te llega al mes"} hint="Lo que realmente recibes, ya con descuentos">
           <NumInput value={monto} onChange={setMonto} min={0.01} required placeholder="0.00" autoFocus data-autofocus />
         </Field>
       </div>
       {frecuencia === "mensual" && (
         <Field label="Día de pago"><NumInput value={dia} onChange={setDia} min={1} max={31} step={1} required /></Field>
       )}
+      {frecuencia === "semanal" && (
+        <Field label="Día de pago">
+          <Select value={diaSemana} onChange={(e) => setDiaSemana(Number(e.target.value))}>
+            {DIAS_SEMANA.map((d, i) => <option key={d} value={i + 1}>{d[0].toUpperCase() + d.slice(1)}</option>)}
+          </Select>
+        </Field>
+      )}
       <div className="col-span-2">
-        <Field label="Te llega a" hint={frecuencia === "quincenal" ? "Se registran dos ingresos fijos: el 15 y el 30 de cada mes." : undefined}>
+        <Field label="Te llega a" hint={frecuencia === "quincenal" ? "Se registran dos ingresos fijos: el 15 y el 30 de cada mes." : frecuencia === "semanal" ? `Se registra un ingreso fijo cada ${DIAS_SEMANA[diaSemana - 1]}.` : undefined}>
           <CuentaSelect value={metodo} onChange={setMetodo} solo="debito" />
         </Field>
       </div>
       {!!monto && (
         <p className="col-span-2 rounded-xl bg-ok-soft px-3 py-2 text-sm text-ok">
-          Al mes: <span className="num font-semibold">{mxn(frecuencia === "quincenal" ? Number(monto) * 2 : Number(monto))}</span>
+          Al mes: <span className="num font-semibold">{frecuencia === "semanal" && "≈ "}{mxn(round2(Number(monto) * POR_MES[frecuencia]))}</span>
+          {frecuencia === "semanal" && <span className="block text-xs opacity-80">Un mes trae 4 o 5 semanas; para ahorrar se usa el promedio (52 semanas ÷ 12).</span>}
         </p>
       )}
       <Btn variant="primary" type="submit" className="col-span-2">Guardar sueldo</Btn>

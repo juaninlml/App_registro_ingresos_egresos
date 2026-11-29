@@ -97,7 +97,9 @@ export interface GastoFijo {
   tipo?: "gasto" | "ingreso"; // sin valor = gasto
   nombre: string;
   monto: number;
-  dia: number; // día del mes (si el mes es más corto, se usa el último día)
+  /** Sin valor = cada mes. «semanal»: cada semana el mismo día. */
+  frecuencia?: "semanal";
+  dia: number; // mensual: día del mes (si el mes es más corto, el último); semanal: 1 = lunes … 7 = domingo
   categoria: string;
   metodo?: string; // gasto: tarjeta con que se paga; ingreso: tarjeta de débito donde entra. Vacío = efectivo
   desde?: string; // mes "YYYY-MM" desde el que aplica

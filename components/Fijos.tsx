@@ -7,7 +7,7 @@ import { Segmented, useToast } from "@/components/motion";
 import { Badge, Btn, Field, Input, Modal, NumInput, Select, Skeleton, cx } from "@/components/ui";
 import { ahoraHM, daysBetween, fdate, fmonth, monthKey } from "@/lib/dates";
 import { esDebito } from "@/lib/cuentas";
-import { esIngresoFijo, fechaFijo, porCobrar, porPagar, type FijoDelMes } from "@/lib/fijos";
+import { DIAS_SEMANA, cuandoFijo, esIngresoFijo, porCobrar, porPagar, type FijoDelMes } from "@/lib/fijos";
 import { mxn, uid } from "@/lib/money";
 import { PAGO_TARJETA, type GastoFijo, type Transaction } from "@/lib/types";
 
@@ -27,10 +27,10 @@ function estado(x: FijoDelMes, dias: number): { tone: "ok" | "danger" | "warn" |
   }
 }
 
-/** Crea el movimiento que paga (o cobra) un fijo de un mes. */
-export function movimientoDeFijo(f: GastoFijo, month: string, today: string): Transaction {
+/** Crea el movimiento que paga (o cobra) un fijo en la fecha en que le toca (`cuando`). */
+export function movimientoDeFijo(f: GastoFijo, cuando: string, today: string): Transaction {
   // en el mes actual se registra hoy (cuando realmente se mueve el dinero); en otros meses, en su fecha
-  const fecha = month === monthKey(today) ? today : fechaFijo(f, month);
+  const fecha = monthKey(cuando) === monthKey(today) ? today : cuando;
   return { id: uid(), fecha, hora: ahoraHM(), tipo: f.tipo === "ingreso" ? "ingreso" : "gasto", monto: f.monto, categoria: f.categoria, nota: f.nombre, metodo: f.metodo, fijoId: f.id };
 }
 
@@ -80,11 +80,11 @@ export function FijosLista({ month, lista, onPagar, compacto }: { month: string;
             const hecho = x.estado === "pagado";
             const ingreso = esIngresoFijo(x);
             return (
-              <li key={x.fijo.id} className={cx("flex items-center gap-3 px-3 py-2.5 sm:px-4", hecho && "bg-surface-2/40")}>
+              <li key={x.clave} className={cx("flex items-center gap-3 px-3 py-2.5 sm:px-4", hecho && "bg-surface-2/40")}>
                 <button type="button" onClick={() => setEdit(x.fijo)} className="press min-w-0 flex-1 rounded-lg text-left" aria-label={`Editar ${x.fijo.nombre}`}>
                   <span className={cx("block truncate text-sm font-semibold", hecho && "text-muted line-through decoration-muted/60")}>{x.fijo.nombre}</span>
                   <span className="flex items-center gap-1 truncate text-xs text-muted">
-                    Día {x.fijo.dia} · {x.fijo.categoria}
+                    {cuandoFijo(x.fijo)} · {x.fijo.categoria}
                     {x.fijo.metodo && <><span aria-hidden>·</span><IconTarjeta size={13} className="shrink-0" /><span className="truncate">{nombreTarjeta(x.fijo.metodo)}</span></>}
                   </span>
                 </button>
@@ -98,15 +98,15 @@ export function FijosLista({ month, lista, onPagar, compacto }: { month: string;
                   <Btn
                     small
                     variant={x.estado === "vencido" || x.estado === "hoy" ? "primary" : "soft"}
-                    disabled={pagando === x.fijo.id}
+                    disabled={pagando === x.clave}
                     onClick={async () => {
-                      setPagando(x.fijo.id);
+                      setPagando(x.clave);
                       await onPagar(x);
                       setPagando(null);
                     }}
                     className="min-w-20"
                   >
-                    {pagando === x.fijo.id ? "…" : ingreso ? "Cobrar" : "Pagar"}
+                    {pagando === x.clave ? "…" : ingreso ? "Cobrar" : "Pagar"}
                   </Btn>
                 )}
               </li>
@@ -132,6 +132,7 @@ function FijoForm({ fijo, onDone, month }: { fijo: GastoFijo | null; onDone: () 
   const { db, save } = useData();
   const toast = useToast();
   const [tipo, setTipo] = useState<"gasto" | "ingreso">(fijo?.tipo ?? "gasto");
+  const [frecuencia, setFrecuencia] = useState<"mensual" | "semanal">(fijo?.frecuencia ?? "mensual");
   const cats = tipo === "ingreso" ? db.settings.categoriasIngreso : db.settings.categoriasGasto.filter((c) => c !== PAGO_TARJETA);
   const principal = db.cards.find(esDebito)?.id ?? "";
   const [f, setF] = useState({
@@ -154,7 +155,8 @@ function FijoForm({ fijo, onDone, month }: { fijo: GastoFijo | null; onDone: () 
       tipo: tipo === "ingreso" ? "ingreso" : undefined,
       nombre: f.nombre.trim(),
       monto: Number(f.monto),
-      dia: Math.min(31, Math.max(1, Math.round(Number(f.dia)))),
+      frecuencia: frecuencia === "semanal" ? "semanal" : undefined,
+      dia: Math.min(frecuencia === "semanal" ? 7 : 31, Math.max(1, Math.round(Number(f.dia)))),
       categoria,
       metodo: metodo || undefined,
       desde: f.desde || undefined,
@@ -162,7 +164,7 @@ function FijoForm({ fijo, onDone, month }: { fijo: GastoFijo | null; onDone: () 
     const next = fijo ? db.fijos.map((x) => (x.id === fijo.id ? nuevo : x)) : [...db.fijos, nuevo];
     onDone();
     if (await save("fijos", next)) {
-      toast({ tone: tipo === "ingreso" ? "ok" : "accent", title: `${nombreTipo} ${fijo ? "actualizado" : "agregado"}`, detail: `${nuevo.nombre} · ${mxn(nuevo.monto)} cada día ${nuevo.dia}` });
+      toast({ tone: tipo === "ingreso" ? "ok" : "accent", title: `${nombreTipo} ${fijo ? "actualizado" : "agregado"}`, detail: `${nuevo.nombre} · ${mxn(nuevo.monto)} ${cuandoFijo(nuevo).toLowerCase()}` });
     }
   }
 
@@ -179,9 +181,30 @@ function FijoForm({ fijo, onDone, month }: { fijo: GastoFijo | null; onDone: () 
       <div className="col-span-2">
         <Segmented full label="Tipo de fijo" value={tipo} onChange={setTipo} tones={{ gasto: "danger", ingreso: "ok" }} options={[{ value: "gasto", label: "Gasto" }, { value: "ingreso", label: "Ingreso" }]} />
       </div>
+      <div className="col-span-2">
+        <Segmented
+          full
+          label="Cada cuánto"
+          value={frecuencia}
+          onChange={(v) => {
+            setFrecuencia(v);
+            // el día cambia de sentido (día del mes ↔ día de la semana): se propone uno válido
+            setF({ ...f, dia: v === "semanal" ? 5 : "" });
+          }}
+          options={[{ value: "mensual", label: "Cada mes" }, { value: "semanal", label: "Cada semana" }]}
+        />
+      </div>
       <div className="col-span-2"><Field label="Nombre"><Input value={f.nombre} onChange={(e) => setF({ ...f, nombre: e.target.value })} required maxLength={60} placeholder={tipo === "ingreso" ? "Sueldo, quincena, renta que cobras…" : "Renta, Netflix, gimnasio…"} autoFocus data-autofocus /></Field></div>
       <Field label="Monto"><NumInput value={f.monto} onChange={(n) => setF({ ...f, monto: n })} min={0.01} required /></Field>
-      <Field label="Día del mes" hint="Si el mes es más corto, el último día"><NumInput value={f.dia} onChange={(n) => setF({ ...f, dia: n })} min={1} max={31} step={1} required /></Field>
+      {frecuencia === "semanal" ? (
+        <Field label="Día de la semana">
+          <Select value={String(f.dia === "" || Number(f.dia) > 7 ? 5 : f.dia)} onChange={(e) => setF({ ...f, dia: Number(e.target.value) })}>
+            {DIAS_SEMANA.map((d, i) => <option key={d} value={i + 1}>{d[0].toUpperCase() + d.slice(1)}</option>)}
+          </Select>
+        </Field>
+      ) : (
+        <Field label="Día del mes" hint="Si el mes es más corto, el último día"><NumInput value={f.dia} onChange={(n) => setF({ ...f, dia: n })} min={1} max={31} step={1} required /></Field>
+      )}
       <div className="col-span-2"><Field label="Categoría"><Select value={categoria} onChange={(e) => setF({ ...f, categoria: e.target.value })}>{cats.map((c) => <option key={c}>{c}</option>)}</Select></Field></div>
       <div className="col-span-2">
         <Field
@@ -197,7 +220,7 @@ function FijoForm({ fijo, onDone, month }: { fijo: GastoFijo | null; onDone: () 
           <CuentaSelect value={metodo} onChange={(v) => setF({ ...f, metodo: v })} solo={tipo === "ingreso" ? "debito" : undefined} />
         </Field>
       </div>
-      <p className="col-span-2 -mt-1 text-xs text-muted">Si cobras cada quincena, agrega dos ingresos fijos (por ejemplo, días 15 y 30).</p>
+      {frecuencia === "mensual" && <p className="col-span-2 -mt-1 text-xs text-muted">Si cobras cada quincena, agrega dos ingresos fijos (por ejemplo, días 15 y 30).</p>}
       <div className="col-span-2"><Field label="A partir de"><Input type="month" value={f.desde} onChange={(e) => setF({ ...f, desde: e.target.value })} /></Field></div>
       <div className="col-span-2 flex gap-2">
         {fijo && <Btn variant="danger" onClick={() => void borrar()}>Quitar</Btn>}
