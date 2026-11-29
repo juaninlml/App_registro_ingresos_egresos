@@ -80,7 +80,7 @@ export default function Cierre() {
           <div className="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
             <Stat label="1 · ¿Cuánto tuviste?" value={<AnimatedNumber value={ingresos} tone="ok" />} tone="ok" sub="Ingresos del mes" />
             <Stat label="2 · ¿Cuánto querías ahorrar?" value={meta ? mxn(meta) : "—"} sub={meta ? "Tu meta mensual" : <Link href="/ajustes#presupuesto" className="font-medium text-accent-text underline">Define tu meta</Link>} />
-            <Stat label="3 · ¿Cuánto gastaste?" value={<AnimatedNumber value={egresos} tone="danger" />} sub={pagosTarjeta > 0 ? `incluye ${mxn(pagosTarjeta)} en pagos de tarjeta` : "Egresos del mes"} />
+            <Stat label="3 · ¿Cuánto gastaste?" value={<AnimatedNumber value={egresos} tone="danger" />} sub={pagosTarjeta > 0 ? `Incluye ${mxn(pagosTarjeta)} en pagos de tarjeta` : "Egresos del mes"} />
             <Stat
               label="Ahorro"
               value={<AnimatedNumber value={ahorro} tone={{ up: "ok", down: "danger" }} />}
@@ -111,7 +111,7 @@ export default function Cierre() {
                         </div>
                         <div className="mt-1 flex flex-wrap justify-between gap-x-3 text-xs text-muted">
                           <span>
-                            {mesCorto(anterior)}: {mxn(antes)}
+                            {fmesTitulo(anterior).split(" ")[0]}: {mxn(antes)}
                             {cambio !== null && Math.abs(cambio) >= 0.01 && (
                               <span className={cx("ml-1 font-semibold", cambio > 0 ? "text-danger" : "text-ok")}>{cambio > 0 ? "+" : "−"}{Math.round(Math.abs(cambio) * 100)}%</span>
                             )}
@@ -127,7 +127,7 @@ export default function Cierre() {
             )}
           </Section>
 
-          <Section title="4 · ¿Cómo puedes mejorar?">
+          <Section title="Tu reflexión">
             <Card className="space-y-3">
               {(subieron.length > 0 || pasados.length > 0 || (meta > 0 && ahorro < meta)) && (
                 <ul className="space-y-1 text-sm">
@@ -137,7 +137,7 @@ export default function Cierre() {
                 </ul>
               )}
               <label className="block">
-                <span className="mb-1 block text-xs font-medium text-muted">Tu reflexión del mes</span>
+                <span className="mb-1 block text-xs font-medium text-muted">4 · ¿Cómo puedes mejorar?</span>
                 <textarea
                   value={texto}
                   onChange={(e) => setNota({ mes, texto: e.target.value })}
@@ -147,7 +147,7 @@ export default function Cierre() {
                   className="w-full rounded-xl border border-border bg-surface px-3 py-2 text-sm outline-none transition-[border-color,box-shadow] duration-[var(--dur-fast)] placeholder:text-muted/80 focus:border-accent focus:ring-2 focus:ring-accent/25"
                 />
               </label>
-              <Btn variant="primary" disabled={guardada} onClick={() => void guardarNota()}>{guardada ? "Guardada" : "Guardar reflexión"}</Btn>
+              <Btn variant="primary" disabled={guardada} onClick={() => void guardarNota()}>Guardar reflexión</Btn>
             </Card>
           </Section>
         </>

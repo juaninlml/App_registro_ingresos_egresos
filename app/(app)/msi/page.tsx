@@ -1,8 +1,9 @@
 "use client";
+import Link from "next/link";
 import { useState } from "react";
 import { useComprasCredito } from "@/components/Cuentas";
 import { useData } from "@/components/DataProvider";
-import { Badge, Card, Empty, Field, NumInput, PageHeader, Select, TableWrap, td, th } from "@/components/ui";
+import { Badge, Btn, Card, Empty, Field, NumInput, PageHeader, Select, TableWrap, td, th } from "@/components/ui";
 import { fdate, fshort } from "@/lib/dates";
 import { creditos } from "@/lib/cuentas";
 import { latestStatement, projectCuts, proximoPago } from "@/lib/finance";
@@ -15,7 +16,17 @@ export default function Proyeccion() {
   const comprasCredito = useComprasCredito();
   const credito = creditos(db.cards);
   const card = credito.find((c) => c.id === sel) ?? credito[0];
-  if (!card) return <><PageHeader title="Proyección por corte" /><Empty>Primero agrega una tarjeta de crédito.</Empty></>;
+  if (!card) {
+    return (
+      <>
+        <PageHeader title="Proyección por corte" sub="Cuánto pagar antes de cada fecha límite" back={{ href: "/tarjetas", label: "Tarjetas" }} />
+        <Empty>
+          <p>La proyección se calcula con tus tarjetas de crédito y sus meses sin intereses.</p>
+          <Link href="/tarjetas" className="mt-3 inline-block"><Btn variant="primary">Agregar tarjeta de crédito</Btn></Link>
+        </Empty>
+      </>
+    );
+  }
   const st = latestStatement(card);
   // el siguiente corte lleva al menos las compras que ya registraste con la tarjeta
   const yaComprado = st && comprasCredito ? proximoPago(card, db.msi, comprasCredito[card.id]?.lista ?? [], st).comprasTotal : undefined;
@@ -25,7 +36,7 @@ export default function Proyeccion() {
 
   return (
     <>
-      <PageHeader title="Proyección por corte" sub="Cuánto pagar antes de cada fecha límite" />
+      <PageHeader title="Proyección por corte" sub="Cuánto pagar antes de cada fecha límite" back={{ href: "/tarjetas", label: "Tarjetas" }} />
       <Card className="mb-5 grid gap-3 sm:grid-cols-2">
         <Field label="Tarjeta">
           <Select value={card.id} onChange={(e) => setSel(e.target.value)}>

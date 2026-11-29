@@ -5,6 +5,13 @@ import { useToast } from "@/components/motion";
 import { Badge, Btn, Card, Field, IconBtn, Input, Modal, Section } from "@/components/ui";
 import { fdate } from "@/lib/dates";
 
+/** Fecha local (no UTC) de una marca de tiempo del servidor: de noche, UTC ya es «mañana». */
+const diaLocal = (iso: string) => {
+  const d = new Date(iso);
+  const p = (n: number) => String(n).padStart(2, "0");
+  return fdate(`${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`);
+};
+
 interface UsuarioVista { id: string; email: string; nombre: string | null; admin: boolean; creado: string; tu: boolean }
 interface InvitacionVista { id: string; creado: string; expira: string; nota: string | null }
 
@@ -92,7 +99,7 @@ export function Usuarios() {
             <li key={u.id} className="flex items-center gap-3 px-3 py-2.5">
               <span className="min-w-0 flex-1">
                 <span className="flex items-center gap-1.5 truncate text-sm font-semibold">{u.nombre ?? u.email}{u.tu && <Badge tone="accent">Tú</Badge>}{u.admin && !u.tu && <Badge>Admin</Badge>}</span>
-                <span className="block truncate text-xs text-muted">{u.email}{u.creado ? ` · desde ${fdate(u.creado.slice(0, 10))}` : ""}</span>
+                <span className="block truncate text-xs text-muted">{[u.nombre ? u.email : null, u.creado ? `Desde el ${diaLocal(u.creado)}` : null].filter(Boolean).join(" · ")}</span>
               </span>
               {!u.admin && <IconBtn small label={`Quitar la cuenta de ${u.email}`} onClick={() => void quitar(u)} className="hover:!text-danger"><IconBorrar size={17} /></IconBtn>}
             </li>
@@ -106,7 +113,7 @@ export function Usuarios() {
             <ul className="space-y-1">
               {invs.map((i) => (
                 <li key={i.id} className="flex items-center justify-between gap-2 rounded-xl bg-surface-2 px-3 py-2 text-sm">
-                  <span className="min-w-0 truncate">{i.nota ?? "Sin nota"} <span className="text-xs text-muted">· vence {fdate(i.expira.slice(0, 10))}</span></span>
+                  <span className="min-w-0 truncate">{i.nota ?? "Sin nota"} <span className="text-xs text-muted">· vence el {diaLocal(i.expira)}</span></span>
                   <Btn small variant="ghost" onClick={() => void cancelar(i)}>Cancelar</Btn>
                 </li>
               ))}

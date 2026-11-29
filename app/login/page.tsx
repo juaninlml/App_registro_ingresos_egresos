@@ -86,7 +86,7 @@ export default function LoginPage() {
         }}
         className="rise-in w-full max-w-sm rounded-2xl border border-border bg-surface p-6 shadow-[0_24px_48px_-24px_rgb(0_0_0/0.6)]"
       >
-        <h1 className="text-lg font-semibold">{modo === "totp" ? "Entrar" : "Entrar con código de recuperación"}</h1>
+        <h1 className="text-xl font-semibold">{modo === "totp" ? "Entrar" : "Entrar con código de recuperación"}</h1>
         <p className="mt-1 text-sm text-muted">
           {modo === "totp" ? "Tu correo y el código de 6 dígitos de Google Authenticator." : "Tu correo y uno de los códigos que guardaste (por ejemplo ABCDE-23456). Cada código sirve una sola vez."}
         </p>
@@ -103,9 +103,11 @@ export default function LoginPage() {
             onChange={(e) => setEmail(e.target.value)}
             autoComplete="username"
             placeholder="tu@correo.com"
-            className="w-full rounded-xl border border-border bg-bg px-3 py-2.5 text-sm outline-none focus:border-accent focus:ring-2 focus:ring-accent/25"
+            className="w-full rounded-xl border border-border bg-surface px-3 py-2 text-sm outline-none focus:border-accent focus:ring-2 focus:ring-accent/25"
           />
         </label>
+        <label className="mt-3 block">
+        <span className="mb-1 block text-xs font-medium text-muted">{modo === "totp" ? "Código de Google Authenticator" : "Código de recuperación"}</span>
         {modo === "totp" ? (
           <input
             ref={input}
@@ -118,8 +120,7 @@ export default function LoginPage() {
             inputMode="numeric"
             autoComplete="one-time-code"
             placeholder="000000"
-            aria-label="Código de verificación"
-            className="num mt-3 w-full rounded-xl border border-border bg-bg px-3 py-3 text-center text-3xl tracking-[0.4em] outline-none focus:border-accent focus:ring-2 focus:ring-accent/25"
+            className="num w-full rounded-xl border border-border bg-surface px-3 py-3 text-center text-3xl tracking-[0.4em] outline-none focus:border-accent focus:ring-2 focus:ring-accent/25"
           />
         ) : (
           <input
@@ -130,10 +131,10 @@ export default function LoginPage() {
             autoComplete="off"
             spellCheck={false}
             placeholder="XXXXX-XXXXX"
-            aria-label="Código de recuperación"
-            className="mt-3 w-full rounded-xl border border-border bg-bg px-3 py-3 text-center font-mono text-2xl tracking-[0.15em] outline-none focus:border-accent focus:ring-2 focus:ring-accent/25"
+            className="w-full rounded-xl border border-border bg-surface px-3 py-3 text-center font-mono text-2xl tracking-[0.15em] outline-none focus:border-accent focus:ring-2 focus:ring-accent/25"
           />
         )}
+        </label>
         {err && <p role="alert" className="mt-3 text-sm text-danger">{err}</p>}
         <Btn variant="primary" type="submit" disabled={busy || !emailOk || (modo === "totp" ? code.length !== 6 : rec.replace(/[^0-9A-Za-z]/g, "").length !== 10)} className="mt-4 w-full">
           {busy ? "Verificando…" : "Entrar"}

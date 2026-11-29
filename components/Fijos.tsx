@@ -61,7 +61,8 @@ export function FijosLista({ month, lista, onPagar, compacto }: { month: string;
             </p>
           )}
         </div>
-        <Btn small onClick={() => setEdit("nuevo")}><IconMas size={16} />Fijo</Btn>
+        {/* vacío: el único botón es «Agregar el primero», abajo */}
+        {lista && lista.length > 0 && <Btn small onClick={() => setEdit("nuevo")}><IconMas size={16} />Fijo</Btn>}
       </div>
 
       {!lista ? (
@@ -176,7 +177,7 @@ function FijoForm({ fijo, onDone, month }: { fijo: GastoFijo | null; onDone: () 
   return (
     <form onSubmit={guardar} className="grid grid-cols-2 gap-3">
       <div className="col-span-2">
-        <Segmented label="Tipo de fijo" value={tipo} onChange={setTipo} tones={{ gasto: "danger", ingreso: "ok" }} options={[{ value: "gasto", label: "Gasto" }, { value: "ingreso", label: "Ingreso" }]} />
+        <Segmented full label="Tipo de fijo" value={tipo} onChange={setTipo} tones={{ gasto: "danger", ingreso: "ok" }} options={[{ value: "gasto", label: "Gasto" }, { value: "ingreso", label: "Ingreso" }]} />
       </div>
       <div className="col-span-2"><Field label="Nombre"><Input value={f.nombre} onChange={(e) => setF({ ...f, nombre: e.target.value })} required maxLength={60} placeholder={tipo === "ingreso" ? "Sueldo, quincena, renta que cobras…" : "Renta, Netflix, gimnasio…"} autoFocus data-autofocus /></Field></div>
       <Field label="Monto"><NumInput value={f.monto} onChange={(n) => setF({ ...f, monto: n })} min={0.01} required /></Field>

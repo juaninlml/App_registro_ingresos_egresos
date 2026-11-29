@@ -130,15 +130,15 @@ function LoanForm({ loan, onSave, today }: { loan: Loan | null; today: string; o
       <div className="grid grid-cols-2 gap-3">
         <Field label="Nombre"><Input value={f.nombre} onChange={(e) => setF({ ...f, nombre: e.target.value })} required maxLength={60} /></Field>
         <Field label="Banco"><Input value={f.banco} onChange={(e) => setF({ ...f, banco: e.target.value })} required maxLength={40} /></Field>
-        <Field label="Monto del crédito"><NumInput value={f.monto} onChange={(n) => setF({ ...f, monto: n })} min={1} required /></Field>
-        <Field label="Tasa anual (%)"><NumInput value={f.tasa} onChange={(n) => setF({ ...f, tasa: n })} min={0} required /></Field>
-        <Field label="Plazo (meses)"><NumInput value={f.plazo} onChange={(n) => setF({ ...f, plazo: n })} min={1} max={600} required /></Field>
+        <Field label="Monto del crédito"><NumInput value={f.monto} onChange={(n) => setF({ ...f, monto: n })} min={1} required placeholder="0.00" /></Field>
+        <Field label="Tasa anual (%)"><NumInput value={f.tasa} onChange={(n) => setF({ ...f, tasa: n })} min={0} required placeholder="Ej. 32.5" /></Field>
+        <Field label="Plazo (meses)"><NumInput value={f.plazo} onChange={(n) => setF({ ...f, plazo: n })} min={1} max={600} required placeholder="Ej. 24" /></Field>
         <Field label="Fecha del primer pago"><Input type="date" value={f.primer} onChange={(e) => setF({ ...f, primer: e.target.value })} required /></Field>
-        <Field label="IVA sobre intereses (%)" hint="16 si tu banco lo cobra"><NumInput value={f.iva} onChange={(n) => setF({ ...f, iva: n })} min={0} max={30} /></Field>
-        <Field label="Pagos ya hechos"><NumInput value={f.hechos} onChange={(n) => setF({ ...f, hechos: n })} min={0} /></Field>
+        <Field label="IVA sobre intereses (%)" hint="16 si tu banco lo cobra"><NumInput value={f.iva} onChange={(n) => setF({ ...f, iva: n })} min={0} max={30} placeholder="0" /></Field>
+        <Field label="Pagos ya hechos"><NumInput value={f.hechos} onChange={(n) => setF({ ...f, hechos: n })} min={0} placeholder="0" /></Field>
       </div>
       <Field label="Pago mensual del contrato (opcional)" hint={calc ? `Calculado: ${mxn(calc)}. Escribe el de tu contrato si es distinto.` : "Si lo dejas vacío se calcula."}><NumInput value={f.pago} onChange={(n) => setF({ ...f, pago: n })} min={0} /></Field>
-      <Btn variant="primary" type="submit" className="w-full">Guardar</Btn>
+      <Btn variant="primary" type="submit" className="w-full">{loan ? "Guardar cambios" : "Agregar crédito"}</Btn>
     </form>
   );
 }

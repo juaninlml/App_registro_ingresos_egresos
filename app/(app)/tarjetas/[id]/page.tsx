@@ -10,7 +10,7 @@ import { useComprasCredito } from "@/components/Cuentas";
 import { DebitoDetalle } from "@/components/DebitoDetalle";
 import { ImportStatement } from "@/components/ImportStatement";
 import { esDebito } from "@/lib/cuentas";
-import { Badge, Btn, Card, Empty, Field, Input, Modal, NumInput, PageHeader, Progress, Section, Skeleton, TableWrap, td, th } from "@/components/ui";
+import { Badge, Btn, Card, Empty, Field, Input, Modal, NumInput, PageHeader, PlazoBadge, Progress, Section, Skeleton, TableWrap, td, th } from "@/components/ui";
 import { addDays, addMonths, daysBetween, fdate, fshort, isISO, nextBusinessDay } from "@/lib/dates";
 import { abonadoDesdeCorte, creditoMsi, deudaActual, latestStatement, msiInfo, primerCorteSugerido, proximoPago } from "@/lib/finance";
 import { mxn, round2, uid } from "@/lib/money";
@@ -97,9 +97,10 @@ export default function TarjetaDetalle() {
   return (
     <>
       <PageHeader
+        back={{ href: "/tarjetas", label: "Tarjetas" }}
         lead={<CardVisual card={card} compact className="w-14 shrink-0" />}
         title={`${card.banco} ${card.nombre}`}
-        sub={`${card.terminacion ? `•••• ${card.terminacion} · ` : ""}corte día ${card.diaCorte}${card.limite ? ` · límite ${mxn(card.limite)}` : ""}`}
+        sub={`${card.terminacion ? `•••• ${card.terminacion} · ` : ""}Corte el día ${card.diaCorte}${card.limite ? ` · límite ${mxn(card.limite)}` : ""}`}
         actions={
           <>
             <Btn onClick={() => setModal("editar")}>Editar</Btn>
@@ -118,7 +119,7 @@ export default function TarjetaDetalle() {
           <Card>
             <div className="text-xs font-medium text-muted">Fecha límite</div>
             <div className="mt-1 text-xl font-semibold">{fshort(st.fechaLimite)}</div>
-            <div className="mt-0.5">{d !== null && (falta > 0 ? <Badge tone={d < 0 ? "danger" : d <= 7 ? "warn" : "muted"}>{d < 0 ? `Venció hace ${-d} d` : d === 0 ? "Hoy" : `En ${d} días`}</Badge> : <Badge tone="ok">Cubierto</Badge>)}</div>
+            <div className="mt-0.5">{d !== null && (falta > 0 ? <PlazoBadge dias={d} /> : <Badge tone="ok">Al corriente</Badge>)}</div>
           </Card>
           <Card>
             <div className="text-xs font-medium text-muted">Abonado desde el corte</div>
@@ -132,7 +133,16 @@ export default function TarjetaDetalle() {
           </Card>
         </div>
       ) : (
-        <div className="mb-6"><Empty>Registra tu primer estado de cuenta para empezar.</Empty></div>
+        <div className="mb-6">
+          {/* sin estado de cuenta no hay plan ni proyección: aquí solo las dos formas de empezar */}
+          <Empty>
+            <p>Registra tu primer estado de cuenta para ver fechas, pagos y meses sin intereses.</p>
+            <div className="mt-3 flex flex-wrap justify-center gap-2">
+              <Btn variant="primary" onClick={() => setModal("pdf")}>Subir estado de cuenta (PDF)</Btn>
+              <Btn onClick={() => setModal("estado")}>Registrar a mano</Btn>
+            </div>
+          </Empty>
+        </div>
       )}
 
       {st && (
@@ -214,14 +224,16 @@ export default function TarjetaDetalle() {
         </Section>
       )}
 
-      <div className="mb-6 flex flex-wrap gap-2">
-        <Btn variant="primary" onClick={() => setModal("pdf")}>Subir estado de cuenta (PDF)</Btn>
-        <Btn onClick={() => setModal("estado")}>Registrar a mano</Btn>
-        <Link href="/plan"><Btn>Ver plan de abonos</Btn></Link>
-        <Link href="/msi"><Btn>Proyección por corte</Btn></Link>
-      </div>
+      {st && (
+        <div className="mb-6 flex flex-wrap gap-2">
+          <Btn variant="primary" onClick={() => setModal("pdf")}>Subir estado de cuenta (PDF)</Btn>
+          <Btn onClick={() => setModal("estado")}>Registrar a mano</Btn>
+          <Link href="/plan"><Btn>Ver plan de abonos</Btn></Link>
+          <Link href="/msi"><Btn>Proyección por corte</Btn></Link>
+        </div>
+      )}
 
-      <Section title={`Meses sin intereses (${activos.length} activos)`} actions={<Btn small variant="primary" onClick={() => { setEditMsi(null); setModal("msi"); }}><IconMas size={16} />Agregar MSI</Btn>}>
+      <Section title={activos.length ? `Meses sin intereses · ${activos.length} activo${activos.length === 1 ? "" : "s"}` : "Meses sin intereses"} actions={<Btn small onClick={() => { setEditMsi(null); setModal("msi"); }}><IconMas size={16} />MSI</Btn>}>
         {msis.length > 0 && credito.activos > 0 && (
           <Card className="mb-3">
             <div className="grid grid-cols-3 gap-3">
@@ -380,10 +392,10 @@ function EstadoModal({ open, onClose, onSave, diaCorte, ultimo }: { open: boolea
           <Field label="Fecha de corte" hint={`Día habitual: ${diaCorte}`}><Input type="date" value={corte} onChange={(e) => setF({ ...f, corte: e.target.value })} required /></Field>
           <Field label="Fecha límite de pago" hint="Se sugiere corte + 19 días hábiles"><Input type="date" value={limite} onChange={(e) => setF({ ...f, limite: e.target.value })} required /></Field>
         </div>
-        <Field label="Saldo total al corte"><NumInput value={f.total} onChange={(n) => setF({ ...f, total: n })} min={0} required /></Field>
-        <Field label="Pago para no generar intereses"><NumInput value={f.pago} onChange={(n) => setF({ ...f, pago: n })} min={0} required /></Field>
-        <Field label="Pago mínimo (opcional)"><NumInput value={f.minimo} onChange={(n) => setF({ ...f, minimo: n })} min={0} /></Field>
-        <Btn variant="primary" type="submit" className="w-full">Guardar</Btn>
+        <Field label="Saldo total al corte"><NumInput value={f.total} onChange={(n) => setF({ ...f, total: n })} min={0} required placeholder="0.00" /></Field>
+        <Field label="Pago para no generar intereses"><NumInput value={f.pago} onChange={(n) => setF({ ...f, pago: n })} min={0} required placeholder="0.00" /></Field>
+        <Field label="Pago mínimo (opcional)"><NumInput value={f.minimo} onChange={(n) => setF({ ...f, minimo: n })} min={0} placeholder="0.00" /></Field>
+        <Btn variant="primary" type="submit" className="w-full">Guardar estado de cuenta</Btn>
       </form>
     </Modal>
   );
@@ -402,7 +414,7 @@ function AbonoModal({ open, onClose, onSave, today }: { open: boolean; onClose: 
         className="space-y-3"
       >
         <Field label="Fecha"><Input type="date" value={f.fecha || today} onChange={(e) => setF({ ...f, fecha: e.target.value })} required /></Field>
-        <Field label="Monto"><NumInput value={f.monto} onChange={(n) => setF({ ...f, monto: n })} min={0.01} required /></Field>
+        <Field label="Monto"><NumInput value={f.monto} onChange={(n) => setF({ ...f, monto: n })} min={0.01} required placeholder="0.00" /></Field>
         <Field label="Nota (opcional)"><Input value={f.nota} onChange={(e) => setF({ ...f, nota: e.target.value })} maxLength={120} /></Field>
         <Btn variant="primary" type="submit" className="w-full">Guardar abono</Btn>
       </form>
@@ -441,13 +453,13 @@ function MsiForm({ onSave, edit, today, sugerir }: { onSave: (m: Omit<Msi, "id" 
       <Field label="Descripción"><Input value={f.descripcion} onChange={(e) => setF({ ...f, descripcion: e.target.value })} required maxLength={80} placeholder="Mercado Libre" /></Field>
       <div className="grid grid-cols-2 gap-3">
         <Field label="Fecha de la compra"><Input type="date" value={f.fecha} onChange={(e) => setF({ ...f, fecha: e.target.value, primer: "" })} required /></Field>
-        <Field label="Meses"><NumInput value={f.plazo} onChange={(n) => setF({ ...f, plazo: n })} min={1} max={72} required /></Field>
-        <Field label="Monto total"><NumInput value={f.monto} onChange={(n) => setF({ ...f, monto: n })} min={0.01} required /></Field>
+        <Field label="Meses"><NumInput value={f.plazo} onChange={(n) => setF({ ...f, plazo: n })} min={1} max={72} required placeholder="Ej. 12" /></Field>
+        <Field label="Monto total"><NumInput value={f.monto} onChange={(n) => setF({ ...f, monto: n })} min={0.01} required placeholder="0.00" /></Field>
         <Field label="Pago mensual" hint="Se calcula si lo dejas vacío"><NumInput value={f.mensual} onChange={(n) => setF({ ...f, mensual: n })} min={0} placeholder={mensual === "" ? "" : String(mensual)} /></Field>
       </div>
       <Field label="Corte del primer pago" hint="Sugerido: el siguiente corte tras la compra. Cámbialo si tu estado de cuenta indica otro."><Input type="date" value={primer} onChange={(e) => setF({ ...f, primer: e.target.value })} required /></Field>
       <Field label="Terminación de la tarjeta usada (opcional)"><Input value={f.term} onChange={(e) => setF({ ...f, term: e.target.value.replace(/\D/g, "").slice(0, 4) })} inputMode="numeric" /></Field>
-      <Btn variant="primary" type="submit" className="w-full">Guardar</Btn>
+      <Btn variant="primary" type="submit" className="w-full">{edit ? "Guardar cambios" : "Agregar MSI"}</Btn>
     </form>
   );
 }
@@ -467,11 +479,11 @@ function EditarForm({ card, onSave }: { card: { banco: string; color?: string; n
       <div className="grid grid-cols-2 gap-3">
         <Field label="Nombre"><Input value={f.nombre} onChange={(e) => setF({ ...f, nombre: e.target.value })} required /></Field>
         <Field label="Últimos 4 dígitos"><Input value={f.terminacion} onChange={(e) => setF({ ...f, terminacion: e.target.value.replace(/\D/g, "").slice(0, 4) })} inputMode="numeric" /></Field>
-        <Field label="Día de corte"><NumInput value={f.dia} onChange={(n) => setF({ ...f, dia: n })} min={1} max={31} required /></Field>
+        <Field label="Día de corte"><NumInput value={f.dia} onChange={(n) => setF({ ...f, dia: n })} min={1} max={31} required placeholder="Ej. 15" /></Field>
       </div>
-      <Field label="Límite de crédito"><NumInput value={f.limite} onChange={(n) => setF({ ...f, limite: n })} min={0} /></Field>
+      <Field label="Límite de crédito"><NumInput value={f.limite} onChange={(n) => setF({ ...f, limite: n })} min={0} placeholder="0.00" /></Field>
       <Field label="Notas"><Input value={f.notas} onChange={(e) => setF({ ...f, notas: e.target.value })} maxLength={300} /></Field>
-      <Btn variant="primary" type="submit" className="w-full">Guardar</Btn>
+      <Btn variant="primary" type="submit" className="w-full">Guardar cambios</Btn>
     </form>
   );
 }

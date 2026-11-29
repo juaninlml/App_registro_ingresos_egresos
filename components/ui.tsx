@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useRef, useState, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes } from "react";
-import { IconCerrar } from "./icons";
+import Link from "next/link";
+import { IconAtras, IconCerrar } from "./icons";
 
 export function cx(...c: (string | false | null | undefined)[]) {
   return c.filter(Boolean).join(" ");
@@ -10,8 +11,15 @@ export function Card({ children, className }: { children: ReactNode; className?:
   return <div className={cx("rounded-2xl border border-border bg-surface p-4 sm:p-5", className)}>{children}</div>;
 }
 
-export function PageHeader({ title, sub, actions, lead }: { title: string; sub?: string; actions?: ReactNode; lead?: ReactNode }) {
+/** Encabezado de página. `back` agrega el enlace para volver en las pantallas de detalle (en celular no hay otro). */
+export function PageHeader({ title, sub, actions, lead, back }: { title: string; sub?: string; actions?: ReactNode; lead?: ReactNode; back?: { href: string; label: string } }) {
   return (
+    <>
+    {back && (
+      <Link href={back.href} className="press -ml-1 mb-2 inline-flex items-center gap-1 rounded-lg py-1 pl-1 pr-2 text-sm font-medium text-muted hover:text-fg">
+        <IconAtras size={16} />{back.label}
+      </Link>
+    )}
     <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
       <div className="flex min-w-0 items-center gap-3">
         {lead}
@@ -22,6 +30,7 @@ export function PageHeader({ title, sub, actions, lead }: { title: string; sub?:
       </div>
       {actions && <div className="flex flex-wrap gap-2">{actions}</div>}
     </div>
+    </>
   );
 }
 
@@ -190,3 +199,12 @@ export function TableWrap({ children }: { children: ReactNode }) {
 }
 export const th = "whitespace-nowrap border-b border-border bg-surface-2 px-3 py-2 text-left text-xs font-semibold text-muted";
 export const td = "whitespace-nowrap border-b border-border/60 px-3 py-2";
+
+/** Cuánto falta para una fecha límite, con el mismo texto y color en toda la app. */
+export function PlazoBadge({ dias }: { dias: number }) {
+  return (
+    <Badge tone={dias < 0 ? "danger" : dias <= 7 ? "warn" : "muted"}>
+      {dias < 0 ? "Vencido" : dias === 0 ? "Hoy" : dias === 1 ? "Mañana" : `En ${dias} días`}
+    </Badge>
+  );
+}

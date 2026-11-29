@@ -17,7 +17,7 @@ const NAV = [
   { href: "/", label: "Resumen", Icon: IconResumen },
   { href: "/movimientos", label: "Movimientos", Icon: IconMovimientos },
   { href: "/tarjetas", label: "Tarjetas", Icon: IconTarjeta },
-  { href: "/plan", label: "Plan de abonos", Icon: IconPlan, desc: "Cuánto abonar cada semana a tu tarjeta" },
+  { href: "/plan", label: "Plan de abonos", Icon: IconPlan, desc: "Un abono por semana para liquidar la tarjeta" },
   { href: "/prestamos", label: "Créditos", Icon: IconCredito, desc: "Préstamos personales y su amortización" },
   { href: "/cierre", label: "Cierre de mes", Icon: IconLibreta, desc: "Las cuatro preguntas del kakeibo" },
   { href: "/ajustes", label: "Ajustes", Icon: IconAjustes, desc: "Presupuesto, categorías, respaldo y seguridad" },

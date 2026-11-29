@@ -8,7 +8,7 @@ import { useData } from "@/components/DataProvider";
 import { IconMas } from "@/components/icons";
 import { ImportStatement } from "@/components/ImportStatement";
 import { AnimatedNumber, Segmented, useToast } from "@/components/motion";
-import { Badge, Btn, Card, Empty, Field, Input, Modal, NumInput, PageHeader, Section, Skeleton } from "@/components/ui";
+import { Badge, Btn, Card, Empty, Field, Input, Modal, NumInput, PageHeader, PlazoBadge, Section, Skeleton } from "@/components/ui";
 import { creditos } from "@/lib/cuentas";
 import { ahoraHM, daysBetween, fdate, fshort } from "@/lib/dates";
 import { abonadoDesdeCorte, creditoMsi, deudaActual, latestStatement, proximoPago } from "@/lib/finance";
@@ -75,16 +75,15 @@ export default function Tarjetas() {
                     <CardVisual card={c} compact className="w-20 shrink-0" />
                     <div className="min-w-0 flex-1">
                       <div className="font-semibold">{c.banco} {c.nombre}</div>
-                      <div className="text-xs text-muted">{c.terminacion ? `•••• ${c.terminacion} · ` : ""}débito</div>
+                      <div className="text-xs text-muted">{c.terminacion ? `•••• ${c.terminacion}` : "Tarjeta de débito"}</div>
                     </div>
-                    <Badge tone="accent">Débito</Badge>
                   </div>
                   <div className="mt-3 text-sm">
                     <div className="text-muted">Disponible</div>
                     <div className={`text-lg font-semibold ${disponible !== undefined && disponible < 0 ? "text-danger" : ""}`}>
                       {disponible === undefined ? <Skeleton className="h-6 w-28" /> : <AnimatedNumber value={disponible} tone={{ up: "ok", down: "danger" }} />}
                     </div>
-                    {c.saldo && <div className="mt-1 text-xs text-muted">Saldo capturado el {fdate(c.saldo.fecha)}</div>}
+                    {c.saldo && <div className="mt-1 text-xs text-muted">Saldo ajustado el {fdate(c.saldo.fecha)}</div>}
                   </div>
                 </Card>
               </Link>
@@ -113,9 +112,9 @@ export default function Tarjetas() {
                       <CardVisual card={c} compact className="w-20 shrink-0" />
                       <div className="min-w-0 flex-1">
                         <div className="font-semibold">{c.banco} {c.nombre}</div>
-                        <div className="text-xs text-muted">{c.terminacion ? `•••• ${c.terminacion} · ` : ""}corte día {c.diaCorte}</div>
+                        <div className="text-xs text-muted">{c.terminacion ? `•••• ${c.terminacion} · ` : ""}Corte el día {c.diaCorte}</div>
                       </div>
-                      {st && d !== null && (falta > 0 ? <Badge tone={d < 0 ? "danger" : d <= 7 ? "warn" : "muted"}>{d < 0 ? "Vencido" : `${d} d`}</Badge> : <Badge tone="ok">Al corriente</Badge>)}
+                      {st && d !== null && (falta > 0 ? <PlazoBadge dias={d} /> : <Badge tone="ok">Al corriente</Badge>)}
                     </div>
                     {st ? (
                       <div className="mt-3 text-sm">
@@ -149,7 +148,7 @@ export default function Tarjetas() {
       <ImportStatement card={null} open={pdf} onClose={() => setPdf(false)} onCreated={(id) => router.push(`/tarjetas/${id}`)} />
       <Modal open={open} onClose={() => setOpen(false)} title={f.tipo === "debito" ? "Nueva tarjeta de débito" : "Nueva tarjeta de crédito"}>
         <form onSubmit={crear} className="space-y-3">
-          <Segmented label="Tipo de tarjeta" value={f.tipo} onChange={(tipo) => setF({ ...f, tipo })} options={[{ value: "credito", label: "Crédito" }, { value: "debito", label: "Débito" }]} />
+          <Segmented full label="Tipo de tarjeta" value={f.tipo} onChange={(tipo) => setF({ ...f, tipo })} options={[{ value: "credito", label: "Crédito" }, { value: "debito", label: "Débito" }]} />
           {open && <BancoColorFields value={f} onChange={(v) => setF({ ...f, ...v })} nombre={f.nombre} terminacion={f.terminacion} />}
           <div className="grid grid-cols-2 gap-3">
             <Field label="Nombre"><Input value={f.nombre} onChange={(e) => setF({ ...f, nombre: e.target.value })} placeholder={f.tipo === "debito" ? "Nómina" : "Unique"} required maxLength={40} /></Field>
@@ -161,8 +160,8 @@ export default function Tarjetas() {
             </Field>
           ) : (
             <div className="grid grid-cols-2 gap-3">
-              <Field label="Día de corte"><NumInput value={f.diaCorte} onChange={(n) => setF({ ...f, diaCorte: n })} min={1} max={31} required /></Field>
-              <Field label="Límite (opcional)"><NumInput value={f.limite} onChange={(n) => setF({ ...f, limite: n })} min={0} /></Field>
+              <Field label="Día de corte"><NumInput value={f.diaCorte} onChange={(n) => setF({ ...f, diaCorte: n })} min={1} max={31} required placeholder="Ej. 15" /></Field>
+              <Field label="Límite (opcional)"><NumInput value={f.limite} onChange={(n) => setF({ ...f, limite: n })} min={0} placeholder="0.00" /></Field>
             </div>
           )}
           <p className="text-xs text-muted">Nunca guardes el número completo de la tarjeta, solo los últimos 4 dígitos.</p>

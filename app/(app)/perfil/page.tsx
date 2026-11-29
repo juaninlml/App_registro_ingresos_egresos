@@ -97,7 +97,7 @@ export default function PerfilPage() {
         </Section>
 
         <Btn variant="primary" type="submit" disabled={!cambios || correoMal || guardando || procesando} className="w-full sm:w-auto">
-          {guardando ? "Guardando…" : cambios ? "Guardar perfil" : "Sin cambios"}
+          {guardando ? "Guardando…" : "Guardar perfil"}
         </Btn>
       </form>
     </>

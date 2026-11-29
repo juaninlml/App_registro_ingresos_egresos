@@ -14,7 +14,7 @@ import { esIngresoFijo, fijosDelMes, porCobrar, porPagar, type FijoDelMes } from
 import { Bars, Donut, GroupedBars, Legend, LineArea } from "@/components/charts";
 import { IconAdelante } from "@/components/icons";
 import { AnimatedNumber } from "@/components/motion";
-import { Badge, Btn, Card, Empty, PageHeader, Section, Skeleton, Stat, cx } from "@/components/ui";
+import { Btn, Card, Empty, PageHeader, PlazoBadge, Section, Skeleton, Stat, cx } from "@/components/ui";
 import { buildAlerts } from "@/lib/alerts";
 import { addMonthKey, daysBetween, fdate, fmonth, fshort, monthKey } from "@/lib/dates";
 import { abonadoDesdeCorte, deudaActual, latestStatement, projectCuts, proximoPago } from "@/lib/finance";
@@ -136,7 +136,7 @@ export default function Resumen() {
       )}
 
       {alerts.length > 0 && (
-        <Section title={`Avisos (${alerts.length})`} actions={alerts.length > 3 ? <button type="button" onClick={() => setTodas(!todas)} className="text-xs font-medium text-accent-text underline">{todas ? "Ver menos" : `Ver las ${alerts.length}`}</button> : undefined}>
+        <Section title={`Avisos · ${alerts.length}`} actions={alerts.length > 3 ? <button type="button" onClick={() => setTodas(!todas)} className="text-xs font-medium text-accent-text underline">{todas ? "Ver menos" : `Ver las ${alerts.length}`}</button> : undefined}>
           <Card className="divide-y divide-border/60 p-0 sm:p-0">
             {visibles.map((a, i) => (
               <Link key={i} href={a.href} className="group flex items-center gap-3 px-4 py-3 transition-colors duration-[var(--dur-fast)] hover:bg-surface-2">
@@ -154,20 +154,21 @@ export default function Resumen() {
 
       {!vacio && (
         <div className="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
-          <Stat label="Deuda en tarjetas" value={<AnimatedNumber value={deudaTarjetas} tone={{ up: "danger", down: "ok" }} />} sub={comprasTotal > 0 ? <>Al corte + <AnimatedNumber value={comprasTotal} /> en compras − abonos</> : "Saldo al corte menos tus abonos"} />
-          <Stat label="Saldo de créditos" value={<AnimatedNumber value={prestamos} tone={{ up: "danger", down: "ok" }} />} sub={`${db.loans.length} crédito${db.loans.length === 1 ? "" : "s"}`} />
-          <Stat label={`Ingresos ${mesCorto(mes)}`} value={txs ? <AnimatedNumber value={ingresosMes} tone="ok" /> : <Skeleton className="mt-1 h-7 w-28" />} tone="ok" sub={fijosCobrar > 0 ? `incluye ${mxn(fijosCobrar)} por cobrar` : undefined} />
+          <Stat label="Ingresos del mes" value={txs ? <AnimatedNumber value={ingresosMes} tone="ok" /> : <Skeleton className="mt-1 h-7 w-28" />} tone="ok" sub={fijosCobrar > 0 ? `Incluye ${mxn(fijosCobrar)} por cobrar` : undefined} />
           <Stat
-            label={`Egresos ${mesCorto(mes)}`}
+            label="Egresos del mes"
             value={txs ? <AnimatedNumber value={egresosMes} tone={{ up: "danger", down: "ok" }} /> : <Skeleton className="mt-1 h-7 w-28" />}
             tone={egresosMes > ingresosMes && ingresosMes > 0 ? "danger" : undefined}
             sub={txs ? (
               <>
-                {fijosPend > 0 && <span className="block">incluye {mxn(fijosPend)} de fijos por pagar</span>}
+                {fijosPend > 0 && <span className="block">Incluye {mxn(fijosPend)} de fijos por pagar</span>}
                 <span className="block">Balance <AnimatedNumber value={ingresosMes - egresosMes} tone={{ up: "ok", down: "danger" }} /></span>
               </>
             ) : undefined}
           />
+          {/* solo lo que aplica: sin tarjetas de crédito o sin créditos, un $0.00 no dice nada */}
+          {creditos(db.cards).length > 0 && <Stat label="Deuda en tarjetas" value={<AnimatedNumber value={deudaTarjetas} tone={{ up: "danger", down: "ok" }} />} sub={comprasTotal > 0 ? <>Al corte + <AnimatedNumber value={comprasTotal} /> en compras − abonos</> : "Saldo al corte menos tus abonos"} />}
+          {db.loans.length > 0 && <Stat label="Saldo de créditos" value={<AnimatedNumber value={prestamos} tone={{ up: "danger", down: "ok" }} />} sub={`${db.loans.length} crédito${db.loans.length === 1 ? "" : "s"}`} />}
         </div>
       )}
 
@@ -187,7 +188,7 @@ export default function Resumen() {
                   <Card className="transition-colors duration-[var(--dur-fast)] hover:border-accent">
                     <div className="flex items-start justify-between gap-2">
                       <div className="font-medium">{card.banco} {card.nombre}</div>
-                      <Badge tone={d < 0 ? "danger" : d <= 7 ? "warn" : "muted"}>{d < 0 ? "Vencido" : d === 0 ? "Hoy" : `${d} d`}</Badge>
+                      <PlazoBadge dias={d} />
                     </div>
                     <div className="num mt-2 text-xl font-semibold">{mxn(falta)}</div>
                     <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-surface-2"><div className="bar-fill h-full rounded-full bg-ok" style={{ transform: `scaleX(${Math.min(1, abonado / (st!.pagoNoIntereses || 1))})` }} /></div>

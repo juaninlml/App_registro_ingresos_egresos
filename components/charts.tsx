@@ -7,7 +7,8 @@ const PAD = { l: 6, r: 6, t: 14, b: 20 };
 // Colores de Discord (blurple, menta del logo, amarillo, fucsia, verde, gris)
 export const PALETA = ["#5865f2", "#5ee6c2", "#f0b232", "#eb459e", "#3ccf7c", "#80848e"];
 
-const corto = (n: number) => (n >= 100000 ? `${Math.round(n / 1000)}k` : n >= 1000 ? `${(n / 1000).toFixed(1)}k` : String(Math.round(n)));
+/** «$435», «$1.2k», «$125k»: con signo de pesos como el resto de las cantidades. */
+const corto = (n: number) => "$" + (n >= 100000 ? `${Math.round(n / 1000)}k` : n >= 1000 ? `${(n / 1000).toFixed(1)}k` : String(Math.round(n)));
 
 function nice(max: number): number {
   if (max <= 0) return 1;
@@ -43,11 +44,11 @@ export function GroupedBars({ data, labels, colors, aria }: { data: number[][]; 
               return (
                 <g key={s}>
                   <rect x={x + 1} y={H - PAD.b - h} width={bw - 2} height={Math.max(h, serie[i] > 0 ? 1 : 0)} rx={3} fill={colors[s]}><title>{`${l}: ${mxn(serie[i])}`}</title></rect>
-                  {serie[i] > 0 && <text x={x + bw / 2} y={H - PAD.b - h - 3} textAnchor="middle" fontSize="8" fill="var(--muted)">{corto(serie[i])}</text>}
+                  {serie[i] > 0 && <text x={x + bw / 2} y={H - PAD.b - h - 3} textAnchor="middle" fontSize="9.5" fill="var(--muted)">{corto(serie[i])}</text>}
                 </g>
               );
             })}
-            <text x={PAD.l + i * slot + slot / 2} y={H - 6} textAnchor="middle" fontSize="9" fill="var(--muted)">{l}</text>
+            <text x={PAD.l + i * slot + slot / 2} y={H - 6} textAnchor="middle" fontSize="10" fill="var(--muted)">{l}</text>
           </g>
         );
       })}
@@ -109,8 +110,8 @@ export function LineArea({ values, labels, aria }: { values: number[]; labels: s
       {marks.map((i) => (
         <g key={i}>
           <circle cx={pts[i][0]} cy={pts[i][1]} r="3" fill="var(--accent)" />
-          <text x={Math.min(Math.max(pts[i][0], 22), W - 22)} y={H - 6} textAnchor="middle" fontSize="9" fill="var(--muted)">{labels[i]}</text>
-          <text x={Math.min(Math.max(pts[i][0], 22), W - 22)} y={Math.max(pts[i][1] - 6, 9)} textAnchor="middle" fontSize="8" fill="var(--fg)">{corto(values[i])}</text>
+          <text x={Math.min(Math.max(pts[i][0], 22), W - 22)} y={H - 6} textAnchor="middle" fontSize="10" fill="var(--muted)">{labels[i]}</text>
+          <text x={Math.min(Math.max(pts[i][0], 22), W - 22)} y={Math.max(pts[i][1] - 6, 9)} textAnchor="middle" fontSize="9.5" fill="var(--fg)">{corto(values[i])}</text>
         </g>
       ))}
     </svg>

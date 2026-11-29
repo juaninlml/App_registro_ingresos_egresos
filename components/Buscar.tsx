@@ -1,11 +1,19 @@
 "use client";
 import { useState } from "react";
 import { useData, useTxMonths } from "@/components/DataProvider";
-import { IconBuscar } from "@/components/icons";
+import { IconBuscar, IconGasto, IconIngreso, IconPagoTarjeta, IconTransferencia } from "@/components/icons";
 import { Field, Input, Modal, Select, Skeleton, cx } from "@/components/ui";
 import { addMonthKey, fhora, fshort, monthKey } from "@/lib/dates";
 import { mxn, round2 } from "@/lib/money";
 import { PAGO_TARJETA, TRANSFERENCIA, type Transaction } from "@/lib/types";
+
+/** Mismo ícono y color por tipo que la lista de Movimientos. */
+function estilo(t: Transaction) {
+  if (t.tipo === "ingreso") return { Icon: IconIngreso, tono: "ok", signo: "+", texto: "text-ok" };
+  if (t.tipo === "transferencia") return { Icon: IconTransferencia, tono: "muted", signo: "", texto: "text-muted" };
+  if (t.categoria === PAGO_TARJETA && t.tarjetaId) return { Icon: IconPagoTarjeta, tono: "accent", signo: "−", texto: "text-accent-text" };
+  return { Icon: IconGasto, tono: "danger", signo: "−", texto: "" };
+}
 
 /** Quita acentos y mayúsculas para buscar «cafe» y encontrar «Café». */
 const plano = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
@@ -72,7 +80,7 @@ export function BuscarModal({ open, onClose, onElegir }: { open: boolean; onClos
           </Field>
           <Field label="Periodo">
             <Select value={meses} onChange={(e) => setMeses(Number(e.target.value))}>
-              <option value={3}>Últimos 3 meses</option><option value={6}>Últimos 6 meses</option><option value={12}>Último año</option>
+              <option value={3}>3 meses</option><option value={6}>6 meses</option><option value={12}>12 meses</option>
             </Select>
           </Field>
           <Field label="Categoría">
@@ -101,19 +109,23 @@ export function BuscarModal({ open, onClose, onElegir }: { open: boolean; onClos
               <span>{ing > 0 && <span className="text-ok">+{mxn(ing)} </span>}{gas > 0 && <span>−{mxn(gas)}</span>}</span>
             </div>
             <ul className="divide-y divide-border/60">
-              {resultados.slice(0, 150).map((t) => (
+              {resultados.slice(0, 150).map((t) => {
+                const e = estilo(t);
+                return (
                 <li key={t.id}>
                   <button type="button" onClick={() => onElegir(t)} className="press flex w-full items-center gap-3 rounded-lg px-1 py-2 text-left hover:bg-surface-2/60">
+                    <span className="grid size-9 shrink-0 place-items-center rounded-full" style={{ color: `var(--${e.tono})`, background: `color-mix(in oklab, var(--${e.tono}) 15%, transparent)` }}>
+                      <e.Icon size={18} />
+                    </span>
                     <span className="min-w-0 flex-1">
                       <span className="block truncate text-sm font-semibold">{t.tipo === "transferencia" ? `${nombreCuenta(t.metodo)} → ${nombreCuenta(t.destinoId)}` : t.nota || t.categoria}</span>
                       <span className="block truncate text-xs text-muted">{[fshort(t.fecha), fhora(t.hora), t.nota ? t.categoria : null, t.tipo !== "transferencia" ? nombreCuenta(t.metodo) : null].filter(Boolean).join(" · ")}</span>
                     </span>
-                    <span className={cx("num shrink-0 text-sm font-semibold", t.tipo === "ingreso" ? "text-ok" : t.tipo === "transferencia" && "text-muted")}>
-                      {t.tipo === "ingreso" ? "+" : t.tipo === "gasto" ? "−" : ""}{mxn(t.monto)}
-                    </span>
+                    <span className={cx("num shrink-0 text-sm font-semibold", e.texto)}>{e.signo}{mxn(t.monto)}</span>
                   </button>
                 </li>
-              ))}
+                );
+              })}
             </ul>
             {resultados.length > 150 && <p className="text-center text-xs text-muted">Se muestran los 150 más recientes; afina la búsqueda para ver otros.</p>}
           </>

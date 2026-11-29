@@ -360,7 +360,7 @@ export default function Movimientos() {
 
   return (
     <>
-      <PageHeader title="Ingresos y gastos" actions={
+      <PageHeader title="Movimientos" actions={
         <>
           <div className="flex w-full flex-wrap items-center justify-between gap-2 sm:w-auto sm:justify-end">
             <Segmented label="Vista" value={vista} onChange={setVista} options={[{ value: "semana", label: "Semana" }, { value: "mes", label: "Mes" }]} />
@@ -373,7 +373,7 @@ export default function Movimientos() {
             </div>
             <span className="flex items-center gap-1">
               <IconBtn label="Buscar movimientos" onClick={() => setBuscando(true)}><IconBuscar size={19} /></IconBtn>
-              <Btn variant="primary" onClick={() => irAForm(vista === "semana" ? diaSel : today)}><IconMas size={18} />Agregar</Btn>
+              <Btn variant="primary" onClick={() => irAForm(vista === "semana" ? diaSel : today)}><IconMas size={18} />Registrar</Btn>
             </span>
           </div>
         </>
@@ -383,12 +383,12 @@ export default function Movimientos() {
       <DisponibleCard />
 
       <div className="mb-5 grid grid-cols-2 gap-3">
-        <Stat label={`Ingresos ${vista === "semana" ? "de la semana" : "del mes"}`} value={items ? <AnimatedNumber value={ing + fijosCobrar} tone="ok" /> : <Skeleton className="mt-1 h-7 w-32" />} tone="ok" sub={fijosCobrar > 0 ? <>incluye <AnimatedNumber value={fijosCobrar} /> por cobrar</> : undefined} />
+        <Stat label={`Ingresos ${vista === "semana" ? "de la semana" : "del mes"}`} value={items ? <AnimatedNumber value={ing + fijosCobrar} tone="ok" /> : <Skeleton className="mt-1 h-7 w-32" />} tone="ok" sub={fijosCobrar > 0 ? <>Incluye <AnimatedNumber value={fijosCobrar} /> por cobrar</> : undefined} />
         <Stat label={`Egresos ${vista === "semana" ? "de la semana" : "del mes"}`} value={items ? <AnimatedNumber value={gas + fijosPend} tone={{ up: "danger", down: "ok" }} /> : <Skeleton className="mt-1 h-7 w-32" />} sub={
           fijosPend > 0 || pagosTarjeta > 0 ? (
             <>
-              {fijosPend > 0 && <span className="block">incluye <AnimatedNumber value={fijosPend} /> de fijos por pagar</span>}
-              {pagosTarjeta > 0 && <span className="block">incluye <AnimatedNumber value={pagosTarjeta} /> en pagos de tarjeta</span>}
+              {fijosPend > 0 && <span className="block">Incluye <AnimatedNumber value={fijosPend} /> de fijos por pagar</span>}
+              {pagosTarjeta > 0 && <span className="block">Incluye <AnimatedNumber value={pagosTarjeta} /> en pagos de tarjeta</span>}
             </>
           ) : undefined
         } />
@@ -426,10 +426,10 @@ export default function Movimientos() {
                 <div className="flex items-center justify-between gap-2 border-b border-border bg-surface-2 px-4 py-3">
                   <div className="flex items-baseline gap-2">
                     <span className="font-semibold">{nombre}</span>
-                    {diaSel === today && <Badge tone="accent">Hoy</Badge>}
                     <span className="num text-xl font-bold">{ymd(diaSel).day}</span>
+                    {diaSel === today && <Badge tone="accent">Hoy</Badge>}
                   </div>
-                  <IconBtn label={`Agregar movimiento el ${nombre} ${ymd(diaSel).day}`} onClick={() => irAForm(diaSel)} className="bg-accent !text-accent-fg hover:bg-accent hover:opacity-90"><IconMas size={20} /></IconBtn>
+                  <IconBtn label={`Registrar movimiento el ${nombre} ${ymd(diaSel).day}`} onClick={() => irAForm(diaSel)} className="bg-accent !text-accent-fg hover:bg-accent hover:opacity-90"><IconMas size={20} /></IconBtn>
                 </div>
                 <div className="space-y-2 p-3">
                   {fijosDia.map((x) => {
@@ -457,8 +457,9 @@ export default function Movimientos() {
                 </div>
                 {ts.length > 0 && (
                   <div className="num flex justify-between gap-3 border-t border-border px-4 py-2.5 text-sm font-semibold">
-                    <span className="text-ok">+<AnimatedNumber value={tot.ing} /></span>
-                    <span>−<AnimatedNumber value={tot.gas} /></span>
+                    {/* solo los totales que existen: «+$0.00» no aporta */}
+                    <span className="text-ok">{tot.ing > 0 && <>+<AnimatedNumber value={tot.ing} /></>}</span>
+                    <span>{tot.gas > 0 && <>−<AnimatedNumber value={tot.gas} /></>}</span>
                   </div>
                 )}
               </div>
@@ -526,10 +527,11 @@ export default function Movimientos() {
           <div className="mb-4">
             <Segmented
               label="Tipo de movimiento"
+              full
               value={tipo}
               onChange={setTipo}
               tones={{ gasto: "danger", ingreso: "ok", transferencia: "muted" }}
-              options={[{ value: "gasto", label: "Gasto" }, { value: "ingreso", label: "Ingreso" }, { value: "transferencia", label: "Transferir" }]}
+              options={[{ value: "gasto", label: "Gasto" }, { value: "ingreso", label: "Ingreso" }, { value: "transferencia", label: "Transferencia" }]}
             />
           </div>
           {msg && <p role="alert" className="mb-3 text-sm text-danger">{msg}</p>}
@@ -606,7 +608,7 @@ export default function Movimientos() {
                 <Input type="date" aria-label="Otra fecha" value={fecha} onChange={(e) => setF({ ...f, fecha: e.target.value })} required className="min-w-0 flex-1" />
               </div>
             </fieldset>
-            <div className="col-span-2"><Field label="Nota"><Input value={f.nota} onChange={(e) => setF({ ...f, nota: e.target.value })} maxLength={120} placeholder="Opcional: ¿qué compraste?" /></Field></div>
+            <div className="col-span-2"><Field label="Nota (opcional)"><Input value={f.nota} onChange={(e) => setF({ ...f, nota: e.target.value })} maxLength={120} placeholder={tipo === "gasto" && !esPago ? "¿Qué compraste?" : undefined} /></Field></div>
             {/* el botón queda siempre a la vista aunque el formulario no quepa en la pantalla */}
             <div className="sticky -bottom-5 col-span-2 -mb-5 flex items-end border-t border-border/60 bg-surface pb-5 pt-3">
               <Btn variant="primary" type="submit" disabled={!map || guardando} className="w-full">

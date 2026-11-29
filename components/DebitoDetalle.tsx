@@ -49,6 +49,7 @@ export function DebitoDetalle({ card }: { card: CardT }) {
   return (
     <>
       <PageHeader
+        back={{ href: "/tarjetas", label: "Tarjetas" }}
         lead={<CardVisual card={card} compact className="w-14 shrink-0" />}
         title={`${card.banco} ${card.nombre}`}
         sub={`Débito${card.terminacion ? ` · •••• ${card.terminacion}` : ""}`}
@@ -57,7 +58,7 @@ export function DebitoDetalle({ card }: { card: CardT }) {
 
       <div className="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Stat label="Disponible" value={disponible === undefined ? <Skeleton className="mt-1 h-7 w-28" /> : <AnimatedNumber value={disponible} tone={{ up: "ok", down: "danger" }} />} tone={disponible !== undefined && disponible < 0 ? "danger" : undefined} />
-        <Stat label="Saldo capturado" value={mxn(card.saldo?.monto ?? 0)} sub={card.saldo ? `${fdate(card.saldo.fecha)} · ${fhora(card.saldo.hora)}` : undefined} />
+        <Stat label="Saldo ajustado" value={mxn(card.saldo?.monto ?? 0)} sub={card.saldo ? `${fdate(card.saldo.fecha)} · ${fhora(card.saldo.hora)}` : undefined} />
         <Stat label="Entró desde entonces" value={<AnimatedNumber value={entradas} tone="ok" />} tone="ok" />
         <Stat label="Salió desde entonces" value={<AnimatedNumber value={salidas} tone="danger" />} />
       </div>
@@ -138,7 +139,7 @@ function EditarDebito({ card, onSave }: { card: CardT; onSave: (p: Pick<CardT, "
         <Field label="Últimos 4 dígitos"><Input value={f.terminacion} onChange={(e) => setF({ ...f, terminacion: e.target.value.replace(/\D/g, "").slice(0, 4) })} inputMode="numeric" /></Field>
       </div>
       <Field label="Notas"><Input value={f.notas} onChange={(e) => setF({ ...f, notas: e.target.value })} maxLength={300} /></Field>
-      <Btn variant="primary" type="submit" className="w-full">Guardar</Btn>
+      <Btn variant="primary" type="submit" className="w-full">Guardar cambios</Btn>
     </form>
   );
 }

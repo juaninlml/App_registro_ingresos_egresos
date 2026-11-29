@@ -83,7 +83,8 @@ const fShort = new Intl.DateTimeFormat("es-MX", { day: "2-digit", month: "short"
 const fMonth = new Intl.DateTimeFormat("es-MX", { month: "long", year: "numeric", timeZone: "UTC" });
 
 export const fdate = (d: ISODate) => fDate.format(parse(d)).replace(/\./g, "");
-export const fshort = (d: ISODate) => fShort.format(parse(d)).replace(/\./g, "");
+/** «28 nov»: mismo estilo que fdate (es-MX lo entrega como «28-nov»). */
+export const fshort = (d: ISODate) => fShort.format(parse(d)).replace(/\./g, "").replace("-", " ");
 export const fmonth = (key: string) => fMonth.format(parse(`${key}-01`));
 /** «Noviembre de 2026» (solo la primera letra en mayúscula), para títulos. */
 export const fmesTitulo = (key: string) => {

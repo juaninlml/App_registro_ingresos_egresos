@@ -138,7 +138,7 @@ export function DisponibleCard() {
                 <CardVisual card={card} compact className="w-12 shrink-0" />
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-sm font-semibold">{card.banco} {card.nombre}</span>
-                  <span className="block truncate text-xs text-muted">Saldo del {card.saldo ? fshort(card.saldo.fecha) : "—"} · tocar para ajustar</span>
+                  <span className="block truncate text-xs text-muted">{card.saldo ? `Saldo ajustado el ${fshort(card.saldo.fecha)}` : "Toca para capturar el saldo"}</span>
                 </span>
                 <span className={cx("num shrink-0 text-sm font-semibold", disponible !== undefined && disponible < 0 && "text-danger")}>
                   {disponible === undefined ? <Skeleton className="h-4 w-16" /> : <AnimatedNumber value={disponible} tone={{ up: "ok", down: "danger" }} />}

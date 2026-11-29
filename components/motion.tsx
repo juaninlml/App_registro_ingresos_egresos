@@ -152,7 +152,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
 /* ------------------------------ Control segmentado ------------------------------ */
 
 /** Botones de opción con un indicador que se desliza a la opción elegida. */
-export function Segmented<T extends string>({ options, value, onChange, label, tones }: { options: { value: T; label: string }[]; value: T; onChange: (v: T) => void; label: string; tones?: Partial<Record<T, Tone>> }) {
+export function Segmented<T extends string>({ options, value, onChange, label, tones, full }: { options: { value: T; label: string }[]; value: T; onChange: (v: T) => void; label: string; tones?: Partial<Record<T, Tone>>; /** Ocupa todo el ancho (formularios). */ full?: boolean }) {
   const i = Math.max(0, options.findIndex((o) => o.value === value));
   const tone = tones?.[value];
   const style = useMemo(() => ({
@@ -161,7 +161,7 @@ export function Segmented<T extends string>({ options, value, onChange, label, t
     ...(tone ? { background: `color-mix(in oklab, ${TONE_VAR[tone]} 18%, var(--surface))` } : {}),
   }), [i, options.length, tone]);
   return (
-    <div role="radiogroup" aria-label={label} className="relative inline-grid rounded-xl bg-surface-2 p-1 text-sm" style={{ gridTemplateColumns: `repeat(${options.length}, minmax(0, 1fr))` }}>
+    <div role="radiogroup" aria-label={label} className={cx("relative rounded-xl bg-surface-2 p-1 text-sm", full ? "grid w-full" : "inline-grid")} style={{ gridTemplateColumns: `repeat(${options.length}, minmax(0, 1fr))` }}>
       <span aria-hidden className="absolute bottom-1 left-1 top-1 rounded-lg bg-surface shadow-[0_1px_3px_rgb(0_0_0/0.18)] transition-[transform,background-color] duration-[var(--dur)] ease-[var(--ease-out)]" style={style} />
       {options.map((o) => {
         const on = o.value === value;
@@ -172,7 +172,7 @@ export function Segmented<T extends string>({ options, value, onChange, label, t
             role="radio"
             aria-checked={on}
             onClick={() => onChange(o.value)}
-            className={cx("relative z-10 min-h-9 rounded-lg px-4 font-medium transition-colors duration-[var(--dur-fast)]", on ? (tone ? "" : "text-fg") : "text-muted hover:text-fg")}
+            className={cx("relative z-10 min-h-9 whitespace-nowrap rounded-lg font-medium", full ? "px-1.5" : "px-3", "transition-colors duration-[var(--dur-fast)]", on ? (tone ? "" : "text-fg") : "text-muted hover:text-fg")}
             style={on && tone ? { color: TONE_VAR[tone] } : undefined}
           >
             {o.label}

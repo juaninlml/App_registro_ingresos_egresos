@@ -27,7 +27,7 @@ export default function Plan() {
   if (!card) {
     return (
       <>
-        <PageHeader title="Plan de abonos" sub="Cuánto abonar cada semana para liquidar tu tarjeta" />
+        <PageHeader title="Plan de abonos" sub="Un abono por semana para liquidar la tarjeta" />
         <Empty>
           <p>El plan se arma con el estado de cuenta de una tarjeta de crédito.</p>
           <Link href="/tarjetas" className="mt-3 inline-block"><Btn variant="primary">Agregar tarjeta de crédito</Btn></Link>
@@ -41,7 +41,10 @@ export default function Plan() {
       <>
         <PageHeader title="Plan de abonos" sub="Un abono por semana para liquidar la tarjeta" />
         {selector}
-        <Empty>Registra un estado de cuenta de {card.banco} {card.nombre} para armar el plan.</Empty>
+        <Empty>
+          <p>Registra un estado de cuenta de {card.banco} {card.nombre} para armar el plan.</p>
+          <Link href={`/tarjetas/${card.id}`} className="mt-3 inline-block"><Btn variant="primary">Ir a la tarjeta</Btn></Link>
+        </Empty>
       </>
     );
   }
