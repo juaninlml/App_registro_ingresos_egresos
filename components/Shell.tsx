@@ -3,7 +3,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState, type ReactNode } from "react";
 import { useData } from "./DataProvider";
-import { IconAdelante, IconAjustes, IconCredito, IconLibreta, IconMas, IconMenu, IconMovimientos, IconPlan, IconResumen, IconSalir, IconTarjeta } from "./icons";
+import { IconAdelante, IconAhorro, IconAjustes, IconCredito, IconLibreta, IconMas, IconMenu, IconMovimientos, IconPlan, IconResumen, IconSalir, IconTarjeta } from "./icons";
 import { Avatar } from "./Avatar";
 import { Logo } from "./Logo";
 import { ToastProvider } from "./motion";
@@ -17,6 +17,7 @@ const NAV = [
   { href: "/", label: "Resumen", Icon: IconResumen },
   { href: "/movimientos", label: "Movimientos", Icon: IconMovimientos },
   { href: "/tarjetas", label: "Tarjetas", Icon: IconTarjeta },
+  { href: "/ahorro", label: "Ahorro", Icon: IconAhorro, desc: "Lo que puedes ahorrar y tus apartados" },
   { href: "/plan", label: "Plan de abonos", Icon: IconPlan, desc: "Un abono por semana para liquidar la tarjeta" },
   { href: "/prestamos", label: "Créditos", Icon: IconCredito, desc: "Préstamos personales y su amortización" },
   { href: "/cierre", label: "Cierre de mes", Icon: IconLibreta, desc: "Las cuatro preguntas del kakeibo" },

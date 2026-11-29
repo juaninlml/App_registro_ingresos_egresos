@@ -63,6 +63,10 @@ export const IconPagoTarjeta = (p: P) => (
   <Svg {...p}><path d="M21.5 11V7.5A2.5 2.5 0 0 0 19 5H5a2.5 2.5 0 0 0-2.5 2.5v9A2.5 2.5 0 0 0 5 19h7.5M2.5 9.5h19" /><path d="m15.5 17.5 2 2 4-4" /></Svg>
 );
 /** Libreta del kakeibo (cierre de mes). */
+/** Frasco de ahorro con moneda. */
+export const IconAhorro = (p: P) => (
+  <Svg {...p}><path d="M8 3.5h8M8.5 3.5v2.25L6.75 8.5A3.5 3.5 0 0 0 6 10.7v6.8a2.5 2.5 0 0 0 2.5 2.5h7a2.5 2.5 0 0 0 2.5-2.5v-6.8a3.5 3.5 0 0 0-.75-2.2L15.5 5.75V3.5" /><circle cx="12" cy="14" r="2.75" /></Svg>
+);
 export const IconLibreta = (p: P) => (
   <Svg {...p}><rect x="5" y="3.5" width="14.5" height="17" rx="2" /><path d="M8.5 3.5v17M3.5 7.5h3M3.5 12h3M3.5 16.5h3M11.5 8h5M11.5 11.5h3.5" /></Svg>
 );

@@ -7,6 +7,7 @@ App de finanzas personales (Next.js + Neon Postgres) basada en el método japon�
 - **Subir estado de cuenta en PDF**: se lee en tu navegador (nada se envía a servicios externos). Santander (escaneado, con OCR) y Mercado Pago (PDF con texto, al instante).
 - **Movimientos**: gastos, ingresos, pagos de tarjeta y transferencias entre tus cuentas; se pueden editar, buscar y exportar a CSV.
 - **Gastos e ingresos fijos** (renta, suscripciones, sueldo) con aviso de lo que falta por pagar o cobrar.
+- **Ahorro con lo que puedes**: tu sueldo fijo menos gastos fijos, pagos a tarjetas (plan de abonos), créditos y día a día = lo que sí puedes ahorrar; **apartados** por meta (fondo de emergencia, viaje…) con cuánto apartar al mes y cuándo llegas.
 - **Presupuesto por categoría y meta de ahorro**, y **cierre de mes** con las cuatro preguntas del kakeibo.
 - **Plan de abonos semanales** y **créditos personales** con tabla de amortización.
 - **Perfil** con nombre, foto y correo de recuperación.

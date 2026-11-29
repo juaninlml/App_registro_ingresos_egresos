@@ -6,6 +6,7 @@ import { useData, useTxMonths } from "@/components/DataProvider";
 import { IconMas } from "@/components/icons";
 import { AnimatedNumber, useToast } from "@/components/motion";
 import { Btn, Card, Field, Modal, NumInput, Select, Skeleton, cx } from "@/components/ui";
+import { totalApartado } from "@/lib/ahorro";
 import { creditos, debitos, disponibleCuenta, mesesDesde } from "@/lib/cuentas";
 import { addMonthKey, ahoraHM, fdate, fshort, monthKey } from "@/lib/dates";
 import { comprasDesdeCorte, latestStatement, totalCompras } from "@/lib/finance";
@@ -87,7 +88,9 @@ export function useComprasCredito(): Record<string, { lista: Transaction[]; tota
  * fijos que faltan por pagar este mes. Así sabes cuánto puedes gastar sin usar las de crédito.
  */
 export function DisponibleCard() {
+  const { db } = useData();
   const { cuentas, total, pendientes, cobrar } = useCuentas();
+  const apartado = totalApartado(db.apartados);
   const [ajustar, setAjustar] = useState<string | null>(null);
   const restante = total !== undefined && pendientes !== undefined ? round2(total - pendientes) : null;
 
@@ -127,6 +130,13 @@ export function DisponibleCard() {
         {restante !== null && !!cobrar && (
           <p className="mt-3 rounded-xl bg-ok-soft px-3 py-2 text-sm text-ok">
             Con <span className="num font-semibold">{mxn(cobrar)}</span> de ingresos fijos por cobrar, a fin de mes tendrías <span className="num font-semibold">{mxn(restante + cobrar)}</span>.
+          </p>
+        )}
+
+        {restante !== null && apartado > 0 && (
+          <p className="mt-3 rounded-xl bg-surface-2 px-3 py-2 text-sm text-muted">
+            De ese dinero, <Link href="/ahorro" className="num font-semibold text-fg underline">{mxn(apartado)}</Link> ya está apartado para tus metas: libre para gastar te quedan{" "}
+            <span className={cx("num font-semibold", restante - apartado < 0 ? "text-danger" : "text-ok")}>{mxn(round2(restante - apartado))}</span>.
           </p>
         )}
 

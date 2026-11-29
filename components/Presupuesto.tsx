@@ -119,7 +119,7 @@ export function PresupuestoEditor() {
   return (
     <Card>
       <form onSubmit={guardar} className="space-y-4">
-        <Field label="Meta de ahorro mensual" hint="Lo que quieres que te sobre cada mes. Se descuenta de lo que tienes libre para gastar.">
+        <Field label="Meta de ahorro mensual" hint="Lo que quieres que te sobre cada mes. Se descuenta de lo que tienes libre para gastar. En Ahorro ves cuánto sí puedes.">
           <NumInput value={meta} onChange={setMeta} min={0} placeholder="0.00" />
         </Field>
         <div>

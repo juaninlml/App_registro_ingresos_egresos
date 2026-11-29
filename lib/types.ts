@@ -125,8 +125,33 @@ export interface Settings {
   presupuestos?: Record<string, number>;
   /** Cuánto quieres ahorrar cada mes. */
   metaAhorro?: number;
+  /** Lo que se va al mes en el día a día (si no se pone, se usa el promedio de los últimos meses). */
+  gastoVariable?: number;
   /** Reflexión del cierre de cada mes: { "2026-11": "…" }. */
   notasMes?: Record<string, string>;
+}
+
+/** Dinero que metes o sacas de un apartado (positivo = apartas, negativo = sacas). */
+export interface MovApartado {
+  id: string;
+  fecha: ISODate;
+  monto: number;
+  nota?: string;
+  /** Lo que ya tenías juntado al crear el apartado (no cuenta como ahorro de ese mes). */
+  inicial?: boolean;
+}
+
+/**
+ * Apartado (sobre) para una meta: fondo de emergencia, viaje, enganche… El dinero sigue en tus cuentas;
+ * el apartado solo lleva la cuenta de cuánto de ese dinero ya tiene dueño.
+ */
+export interface Apartado {
+  id: string;
+  nombre: string;
+  meta?: number; // cuánto quieres juntar (sin meta = ahorro libre)
+  fecha?: ISODate; // para cuándo lo quieres (opcional)
+  color?: string; // id de color (ver components/CardVisual.tsx)
+  movimientos: MovApartado[];
 }
 
 /** Perfil de quien usa esta copia de la app. */
@@ -147,6 +172,7 @@ export interface DB {
   settings: Settings;
   fijos: GastoFijo[];
   perfil: Perfil | null;
+  apartados: Apartado[];
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -175,7 +201,8 @@ export const EMPTY_DB: DB = {
   settings: DEFAULT_SETTINGS,
   fijos: [],
   perfil: null,
+  apartados: [],
 };
 
-export const DB_KEYS = ["cards", "msi", "loans", "payments", "plan", "settings", "fijos", "perfil"] as const;
+export const DB_KEYS = ["cards", "msi", "loans", "payments", "plan", "settings", "fijos", "perfil", "apartados"] as const;
 export type DBKey = (typeof DB_KEYS)[number];

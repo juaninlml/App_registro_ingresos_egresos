@@ -92,6 +92,20 @@ export function validateValue(key: DBKey | `tx:${string}`, v: unknown): boolean 
     }
     case "fijos":
       return list(v, FIJO, (o) => (o.tipo === undefined || o.tipo === "gasto" || o.tipo === "ingreso") && (o.dia as number) >= 1 && (o.dia as number) <= 31 && (o.monto as number) > 0 && (o.desde === undefined || (typeof o.desde === "string" && /^\d{4}-(0[1-9]|1[0-2])$/.test(o.desde))));
+    case "apartados":
+      return (
+        Array.isArray(v) && v.length <= 50 &&
+        v.every((o) => {
+          if (!shape(o, { id: "str", nombre: "str", meta: "num?", fecha: "date?", color: "str?" })) return false;
+          const a = o as Record<string, unknown>;
+          return (
+            String(a.nombre).trim().length > 0 && String(a.nombre).length <= 60 &&
+            (a.meta === undefined || (a.meta as number) > 0) &&
+            Array.isArray(a.movimientos) && a.movimientos.length <= 2000 &&
+            a.movimientos.every((m) => shape(m, { id: "str", fecha: "date", monto: "num", nota: "str?" }) && (m as { monto: number }).monto !== 0 && [undefined, true].includes((m as { inicial?: unknown }).inicial as undefined))
+          );
+        })
+      );
     case "perfil": {
       if (v === null) return true;
       if (!v || typeof v !== "object" || Array.isArray(v)) return false;
@@ -115,6 +129,7 @@ export function validateValue(key: DBKey | `tx:${string}`, v: unknown): boolean 
       return (
         !!s && typeof s === "object" && strList(s.categoriasGasto) && strList(s.categoriasIngreso) &&
         numMap(s.presupuestos) && (s.metaAhorro === undefined || (typeof s.metaAhorro === "number" && s.metaAhorro >= 0 && s.metaAhorro < 1e10)) &&
+        (s.gastoVariable === undefined || (typeof s.gastoVariable === "number" && s.gastoVariable >= 0 && s.gastoVariable < 1e10)) &&
         notas(s.notasMes)
       );
     }
