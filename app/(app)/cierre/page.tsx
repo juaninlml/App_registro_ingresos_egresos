@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 import { useState } from "react";
 import { useData, useTxMonths } from "@/components/DataProvider";
 import { IconAdelante, IconAtras } from "@/components/icons";
@@ -78,7 +79,7 @@ export default function Cierre() {
 
           <div className="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
             <Stat label="1 · ¿Cuánto tuviste?" value={<AnimatedNumber value={ingresos} tone="ok" />} tone="ok" sub="Ingresos del mes" />
-            <Stat label="2 · ¿Cuánto querías ahorrar?" value={meta ? mxn(meta) : "—"} sub={meta ? "Tu meta mensual" : "Define tu meta en Ajustes"} />
+            <Stat label="2 · ¿Cuánto querías ahorrar?" value={meta ? mxn(meta) : "—"} sub={meta ? "Tu meta mensual" : <Link href="/ajustes#presupuesto" className="font-medium text-accent-text underline">Define tu meta</Link>} />
             <Stat label="3 · ¿Cuánto gastaste?" value={<AnimatedNumber value={egresos} tone="danger" />} sub={pagosTarjeta > 0 ? `incluye ${mxn(pagosTarjeta)} en pagos de tarjeta` : "Egresos del mes"} />
             <Stat
               label="Ahorro"

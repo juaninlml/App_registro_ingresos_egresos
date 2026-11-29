@@ -26,6 +26,9 @@ export const IconMovimientos = (p: P) => (
 export const IconCredito = (p: P) => (
   <Svg {...p}><path d="M3.5 9.5 12 4l8.5 5.5" /><path d="M5.5 10v7.5M10 10v7.5M14 10v7.5M18.5 10v7.5M3.5 20h17" /></Svg>
 );
+export const IconMenu = (p: P) => (
+  <Svg {...p}><circle cx="5.5" cy="12" r="1.25" /><circle cx="12" cy="12" r="1.25" /><circle cx="18.5" cy="12" r="1.25" /></Svg>
+);
 export const IconAjustes = (p: P) => (
   <Svg {...p}><path d="M4 7h9M17 7h3M4 17h3M11 17h9" /><circle cx="15" cy="7" r="2" /><circle cx="9" cy="17" r="2" /></Svg>
 );

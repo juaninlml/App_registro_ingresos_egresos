@@ -24,7 +24,17 @@ export default function Plan() {
   const [custom, setCustom] = useState<number | "">("");
   const compras = useComprasCredito();
 
-  if (!card) return <><PageHeader title="Plan de abonos" /><Empty>Primero agrega una tarjeta de crédito.</Empty></>;
+  if (!card) {
+    return (
+      <>
+        <PageHeader title="Plan de abonos" sub="Cuánto abonar cada semana para liquidar tu tarjeta" />
+        <Empty>
+          <p>El plan se arma con el estado de cuenta de una tarjeta de crédito.</p>
+          <Link href="/tarjetas" className="mt-3 inline-block"><Btn variant="primary">Agregar tarjeta de crédito</Btn></Link>
+        </Empty>
+      </>
+    );
+  }
   const selector = <SelectorTarjeta cards={credito} actual={card.id} conPlan={db.plan?.cardId} onSelect={setSel} />;
   if (!latestStatement(card)) {
     return (

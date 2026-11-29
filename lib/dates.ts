@@ -96,16 +96,20 @@ export function lunesDe(d: ISODate): ISODate {
   return addDays(d, -((weekday(d) + 6) % 7));
 }
 
-/** "15:07" → "3:07 p. m." */
+/** "15:07" o "15:07:42" → "3:07 p. m." */
 export function fhora(h?: string): string {
-  const m = /^(\d{1,2}):(\d{2})$/.exec(h ?? "");
+  const m = /^(\d{1,2}):(\d{2})(?::\d{2})?$/.exec(h ?? "");
   if (!m) return "";
   const H = Number(m[1]);
   return `${H % 12 || 12}:${m[2]} ${H >= 12 ? "p. m." : "a. m."}`;
 }
 
-/** Hora local actual "HH:MM". */
+/**
+ * Hora local actual "HH:MM:SS". Los segundos ordenan un gasto registrado en el mismo minuto en que se
+ * capturó el saldo de la cuenta (los datos viejos en "HH:MM" se siguen comparando bien como texto).
+ */
 export function ahoraHM(): string {
   const n = new Date();
-  return `${String(n.getHours()).padStart(2, "0")}:${String(n.getMinutes()).padStart(2, "0")}`;
+  const d2 = (x: number) => String(x).padStart(2, "0");
+  return `${d2(n.getHours())}:${d2(n.getMinutes())}:${d2(n.getSeconds())}`;
 }

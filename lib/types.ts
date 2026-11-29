@@ -81,7 +81,7 @@ export interface Transaction {
   /** Cuenta del movimiento: en gastos, la tarjeta con que se pagó; en ingresos, la de débito donde entró;
    *  en pagos de tarjeta, la de débito de donde salió. Vacío = efectivo. */
   metodo?: string;
-  hora?: string; // hora de registro local "HH:MM"
+  hora?: string; // hora de registro local "HH:MM:SS" (datos viejos: "HH:MM")
   tarjetaId?: string; // en la categoría "Pago de tarjeta": la tarjeta que se paga
   fijoId?: string; // si es el pago de un gasto fijo de ese mes
   /** En transferencias: la cuenta de débito que recibe el dinero (vacío = efectivo). El origen va en `metodo`. */
@@ -107,7 +107,7 @@ export interface GastoFijo {
 export interface SaldoDebito {
   monto: number;
   fecha: ISODate;
-  hora: string; // "HH:MM" local en que lo capturaste
+  hora: string; // "HH:MM:SS" local en que lo capturaste (datos viejos: "HH:MM")
 }
 
 export interface PlanConfig {

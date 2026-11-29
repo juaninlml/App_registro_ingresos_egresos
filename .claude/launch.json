@@ -1,0 +1,16 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "dev-local",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": ["run", "dev", "--", "-p", "3100"],
+      "port": 3100,
+      "env": {
+        "DATABASE_URL": "pglite:./.data/ux-review",
+        "SESSION_SECRET": "solo-desarrollo-local-ux-review-0123456789abcdef",
+        "SETUP_KEY": "clave-local-ux-1234"
+      }
+    }
+  ]
+}

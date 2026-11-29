@@ -115,7 +115,7 @@ export function Seguridad() {
             <div className="flex justify-center rounded-xl bg-white p-3"><Image src={cambio.qr} alt="Código QR para Google Authenticator" width={220} height={220} unoptimized /></div>
             <p className="break-all text-center font-mono text-xs text-muted">{cambio.secret}</p>
             <Field label="2. Escribe el código de 6 dígitos que aparece">
-              <Input value={codigo} onChange={(e) => setCodigo(e.target.value.replace(/\D/g, "").slice(0, 6))} inputMode="numeric" autoComplete="one-time-code" placeholder="000000" className="num text-center text-xl tracking-[0.3em]" required autoFocus />
+              <Input value={codigo} onChange={(e) => setCodigo(e.target.value.replace(/\D/g, "").slice(0, 6))} inputMode="numeric" autoComplete="one-time-code" placeholder="000000" className="num text-center text-xl tracking-[0.3em]" required autoFocus data-autofocus />
             </Field>
             {err && <p role="alert" className="text-sm text-danger">{err}</p>}
             <Btn variant="primary" type="submit" disabled={codigo.length !== 6} className="w-full">Confirmar</Btn>

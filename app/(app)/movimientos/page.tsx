@@ -1,4 +1,5 @@
 "use client";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { useData, useTxRange } from "@/components/DataProvider";
 import { BuscarModal } from "@/components/Buscar";
@@ -6,7 +7,7 @@ import { CuentaSelect, DisponibleCard } from "@/components/Cuentas";
 import { FijosLista, movimientoDeFijo } from "@/components/Fijos";
 import { IconAdelante, IconAtras, IconBorrar, IconBuscar, IconGasto, IconIngreso, IconMas, IconPagoTarjeta, IconTransferencia } from "@/components/icons";
 import { AnimatedNumber, Segmented, useToast } from "@/components/motion";
-import { Badge, Btn, Card, Field, IconBtn, Input, Modal, NumInput, PageHeader, Select, Skeleton, Stat, cx } from "@/components/ui";
+import { Badge, Btn, Card, Field, IconBtn, Input, Modal, NumInput, PageHeader, Skeleton, Stat, cx } from "@/components/ui";
 import { addDays, addMonths, ahoraHM, fhora, fmesTitulo, fshort, lunesDe, monthKey, weekday, ymd } from "@/lib/dates";
 import { mxn, uid } from "@/lib/money";
 import { creditos, debitos, esDebito } from "@/lib/cuentas";
@@ -28,6 +29,23 @@ const ICONO = { ingreso: IconIngreso, gasto: IconGasto, pago: IconPagoTarjeta, t
 const SIGNO = { ingreso: "+", gasto: "−", pago: "−", transferencia: "" } as const;
 const NOMBRE = { ingreso: "Ingreso", gasto: "Gasto", pago: "Pago", transferencia: "Transferencia" } as const;
 type Tipo = Transaction["tipo"];
+
+/** Última categoría registrada por tipo, guardada en este dispositivo para proponerla la próxima vez. */
+const CAT_KEY = (tipo: string) => `kakeibo:ultima-categoria:${tipo}`;
+function ultimaCategoria(tipo: string): string | null {
+  try {
+    return typeof window === "undefined" ? null : window.localStorage.getItem(CAT_KEY(tipo));
+  } catch {
+    return null;
+  }
+}
+function recordarCategoria(tipo: string, cat: string) {
+  try {
+    window.localStorage.setItem(CAT_KEY(tipo), cat);
+  } catch {
+    /* modo privado o almacenamiento lleno: solo se pierde la sugerencia */
+  }
+}
 
 /** Agrega un id a un conjunto por un rato (para animaciones que se apagan solas). */
 function marcar(set: (fn: (s: Set<string>) => Set<string>) => void, id: string, ms: number) {
@@ -67,14 +85,38 @@ export default function Movimientos() {
   const { map, err, add, remove, update } = useTxRange(meses);
 
   const [tipo, setTipo] = useState<Tipo>("gasto");
+
   // metodo/destino null = usar la sugerencia (tarjeta de débito principal / otra cuenta)
   const vacio = { monto: "" as number | "", cat: "", nota: "", fecha: "", metodo: null as string | null, tarjeta: "", destino: null as string | null };
   const [f, setF] = useState(vacio);
   const [msg, setMsg] = useState<string | null>(null);
 
+  // «Registrar» (barra de navegación, Resumen…) llega con ?nuevo=gasto|ingreso|transferencia y abre el formulario
+  const router = useRouter();
+  const nuevo = useSearchParams().get("nuevo");
+  const [pedido, setPedido] = useState<string | null>(null);
+  if (nuevo !== pedido) {
+    setPedido(nuevo);
+    if (nuevo) {
+      if (nuevo === "gasto" || nuevo === "ingreso" || nuevo === "transferencia") setTipo(nuevo);
+      setAncla(today);
+      setSelDia(today);
+      setEditando(null);
+      setF((x) => ({ ...x, monto: "", nota: "", fecha: today }));
+      setMsg(null);
+      setAbierto(true);
+    }
+  }
+  // quita el parámetro para que otro toque a «Registrar» vuelva a abrirlo
+  useEffect(() => {
+    if (nuevo) router.replace("/movimientos", { scroll: false });
+  }, [nuevo, router]);
+
   const catsBase = tipo === "gasto" ? db.settings.categoriasGasto : db.settings.categoriasIngreso;
   const cats = tipo === "gasto" && !catsBase.includes(PAGO_TARJETA) ? [...catsBase, PAGO_TARJETA] : catsBase;
-  const cat = f.cat && cats.includes(f.cat) ? f.cat : cats[0] ?? "Otros";
+  // sin elección: la última categoría usada para ese tipo (casi siempre se repite), o la primera
+  const ultima = ultimaCategoria(tipo);
+  const cat = f.cat && cats.includes(f.cat) ? f.cat : ultima && cats.includes(ultima) ? ultima : cats[0] ?? "Otros";
   const esPago = tipo === "gasto" && cat === PAGO_TARJETA;
   const esTransf = tipo === "transferencia";
   const credito = creditos(db.cards);
@@ -206,6 +248,8 @@ export default function Movimientos() {
       setAbierto(true);
       return;
     }
+    // un pago de tarjeta es ocasional: no se propone como categoría del siguiente gasto
+    if (!esTransf && !esPago) recordarCategoria(tipo, cat);
     const k = clase(t);
     const Icono = ICONO[k];
     toast({
@@ -469,7 +513,7 @@ export default function Movimientos() {
         }}
       />
 
-      <section className="mb-6">
+      <section id="fijos" className="mb-6 scroll-mt-6">
         <FijosLista month={mes} lista={fijosMes} onPagar={pagarFijo} />
       </section>
 
@@ -494,7 +538,7 @@ export default function Movimientos() {
               <Field label="Monto">
                 <span className="relative block">
                   <span aria-hidden className={cx("pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-xl font-semibold", esTransf ? "text-muted" : tipo === "ingreso" ? "text-ok" : esPago ? "text-accent-text" : "text-danger")}>{esTransf ? "" : tipo === "ingreso" ? "+" : "−"}$</span>
-                  <NumInput value={f.monto} onChange={(n) => setF({ ...f, monto: n })} min={0.01} required autoFocus placeholder="0.00" className={cx("num !py-3 !text-2xl font-semibold", esTransf ? "pl-8" : "pl-11")} />
+                  <NumInput value={f.monto} onChange={(n) => setF({ ...f, monto: n })} min={0.01} required autoFocus data-autofocus placeholder="0.00" className={cx("num !py-3 !text-2xl font-semibold", esTransf ? "pl-8" : "pl-11")} />
                 </span>
               </Field>
             </div>
@@ -513,10 +557,28 @@ export default function Movimientos() {
                 <p className="col-span-2 -mt-1 text-xs text-muted">Una transferencia no cuenta como ingreso ni como gasto: solo mueve tu dinero de lugar.</p>
               </>
             ) : (
-              <div className="col-span-2"><Field label="Categoría"><Select value={cat} onChange={(e) => setF({ ...f, cat: e.target.value })}>{cats.map((c) => <option key={c}>{c}</option>)}</Select></Field></div>
+              <fieldset className="col-span-2">
+                <legend className="mb-1.5 block text-xs font-medium text-muted">Categoría</legend>
+                {/* un toque elige la categoría; la última usada ya viene marcada */}
+                <div role="radiogroup" aria-label="Categoría" className="flex flex-wrap gap-1.5">
+                  {cats.map((c) => {
+                    const on = c === cat;
+                    return (
+                      <button
+                        key={c}
+                        type="button"
+                        role="radio"
+                        aria-checked={on}
+                        onClick={() => setF({ ...f, cat: c })}
+                        className={cx("press min-h-9 rounded-full border px-3 text-sm font-medium", on ? "border-accent bg-accent-soft text-accent-text" : "border-border bg-surface text-muted hover:border-accent/50 hover:text-fg")}
+                      >
+                        {c}
+                      </button>
+                    );
+                  })}
+                </div>
+              </fieldset>
             )}
-            <div className="col-span-2"><Field label="Fecha" hint={editando ? undefined : "La hora se guarda sola al registrar"}><Input type="date" value={fecha} onChange={(e) => setF({ ...f, fecha: e.target.value })} required /></Field></div>
-            <div className="col-span-2"><Field label="Nota"><Input value={f.nota} onChange={(e) => setF({ ...f, nota: e.target.value })} maxLength={120} placeholder="Opcional" /></Field></div>
             {esPago ? (
               <div className="col-span-2">
                 <Field label="Tarjeta de crédito que pagas" hint="Se registra también como abono de esa tarjeta">
@@ -532,7 +594,21 @@ export default function Movimientos() {
                 <CuentaSelect value={cuenta} onChange={(v) => setF({ ...f, metodo: v })} solo={soloDebito ? "debito" : undefined} />
               </Field>
             </div>
-            <div className="col-span-2 flex items-end">
+            <fieldset className="col-span-2">
+              <legend className="mb-1 block text-xs font-medium text-muted">Fecha</legend>
+              <div className="flex gap-1.5">
+                {[{ d: today, l: "Hoy" }, { d: addDays(today, -1), l: "Ayer" }].map(({ d, l }) => (
+                  <button key={l} type="button" aria-pressed={fecha === d} onClick={() => setF({ ...f, fecha: d })}
+                    className={cx("press min-h-10 shrink-0 rounded-xl border px-3 text-sm font-medium", fecha === d ? "border-accent bg-accent-soft text-accent-text" : "border-border bg-surface text-muted hover:text-fg")}>
+                    {l}
+                  </button>
+                ))}
+                <Input type="date" aria-label="Otra fecha" value={fecha} onChange={(e) => setF({ ...f, fecha: e.target.value })} required className="min-w-0 flex-1" />
+              </div>
+            </fieldset>
+            <div className="col-span-2"><Field label="Nota"><Input value={f.nota} onChange={(e) => setF({ ...f, nota: e.target.value })} maxLength={120} placeholder="Opcional: ¿qué compraste?" /></Field></div>
+            {/* el botón queda siempre a la vista aunque el formulario no quepa en la pantalla */}
+            <div className="sticky -bottom-5 col-span-2 -mb-5 flex items-end border-t border-border/60 bg-surface pb-5 pt-3">
               <Btn variant="primary" type="submit" disabled={!map || guardando} className="w-full">
                 {guardando ? "Guardando…" : editando ? "Guardar cambios" : esTransf ? "Transferir" : esPago ? "Registrar pago" : tipo === "gasto" ? "Registrar gasto" : "Registrar ingreso"}
               </Btn>

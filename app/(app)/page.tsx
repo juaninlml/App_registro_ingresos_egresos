@@ -6,9 +6,10 @@ import { Avatar } from "@/components/Avatar";
 import { DisponibleCard, useComprasCredito } from "@/components/Cuentas";
 import { FijosLista, movimientoDeFijo } from "@/components/Fijos";
 import { PresupuestoMes } from "@/components/Presupuesto";
+import { PrimerosPasos, usePasos } from "@/components/PrimerosPasos";
 import { IconGasto, IconIngreso, IconLibreta } from "@/components/icons";
 import { useToast } from "@/components/motion";
-import { creditos } from "@/lib/cuentas";
+import { creditos, debitos } from "@/lib/cuentas";
 import { esIngresoFijo, fijosDelMes, porCobrar, porPagar, type FijoDelMes } from "@/lib/fijos";
 import { Bars, Donut, GroupedBars, Legend, LineArea } from "@/components/charts";
 import { IconAdelante } from "@/components/icons";
@@ -107,6 +108,11 @@ export default function Resumen() {
   }
 
   const vacio = !db.cards.length && !db.loans.length;
+  const hayMovs = txs ? porMes.some((x) => x.ing > 0 || x.gas > 0) : null;
+  const pasos = usePasos(hayMovs);
+  // mientras la guía de primeros pasos esté visible, sus pasos pendientes no se repiten como bloques vacíos
+  const guia = !!pasos && pasos.some((p) => !p.hecho);
+  const pendiente = (id: string) => guia && !!pasos?.find((p) => p.id === id && !p.hecho);
   const visibles = todas ? alerts : alerts.slice(0, 3);
 
   return (
@@ -118,9 +124,11 @@ export default function Resumen() {
         actions={<Link href="/cierre"><Btn small><IconLibreta size={16} />Cierre de mes</Btn></Link>}
       />
 
-      <DisponibleCard />
+      {pasos && <PrimerosPasos pasos={pasos} />}
 
-      {vacio && (
+      {!(pendiente("debito") && !debitos(db.cards).length) && <DisponibleCard />}
+
+      {vacio && !guia && (
         <Empty>
           Aún no hay datos. Importa tu respaldo en <Link href="/ajustes" className="font-medium text-accent-text underline">Ajustes</Link> o crea tu primera{" "}
           <Link href="/tarjetas" className="font-medium text-accent-text underline">tarjeta subiendo el PDF de tu estado de cuenta</Link>.
@@ -163,11 +171,11 @@ export default function Resumen() {
         </div>
       )}
 
-      <section className="mb-6">
+      {!pendiente("fijos") && <section className="mb-6">
         <FijosLista month={mes} lista={fijosMes} onPagar={pagarFijo} compacto />
-      </section>
+      </section>}
 
-      <PresupuestoMes mes={mes} txMes={txs ? txs[mes] ?? [] : null} fijosMes={fijosMes} ingresosMes={ingresosMes} egresosMes={egresosMes} />
+      {!pendiente("presupuesto") && <PresupuestoMes mes={mes} txMes={txs ? txs[mes] ?? [] : null} fijosMes={fijosMes} ingresosMes={ingresosMes} egresosMes={egresosMes} />}
 
       {proximos.length > 0 && (
         <Section title="Próximos pagos de tarjetas">
@@ -193,6 +201,7 @@ export default function Resumen() {
       )}
 
       <div className="mb-6 grid gap-4 lg:grid-cols-2">
+        {hayMovs !== false && <>
         <Card>
           <div className="mb-1 flex items-center justify-between"><h2 className="text-sm font-semibold">Ingresos y egresos · 6 meses</h2><Link href="/movimientos" className="text-xs font-medium text-accent-text underline">Ver movimientos</Link></div>
           <Legend items={[{ color: "var(--ok)", label: "Ingresos" }, { color: "var(--danger)", label: "Egresos" }]} />
@@ -203,6 +212,7 @@ export default function Resumen() {
           <h2 className="mb-3 text-sm font-semibold">En qué gastas · {fmonth(mes)}</h2>
           {donut.length ? <Donut items={donut} aria={`Gastos por categoría de ${fmonth(mes)}`} /> : (txs ? <p className="py-10 text-center text-sm text-muted">Sin gastos este mes.</p> : <Skeleton className="h-40" />)}
         </Card>
+        </>}
 
         {venceMeses.length > 0 && (
           <Card>

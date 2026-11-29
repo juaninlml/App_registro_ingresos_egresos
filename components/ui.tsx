@@ -114,7 +114,11 @@ export function Modal({ open, onClose, title, children }: { open: boolean; onClo
   useEffect(() => {
     const d = ref.current;
     if (!d) return;
-    if (open && !d.open) d.showModal();
+    if (open && !d.open) {
+      d.showModal();
+      // showModal() se lleva el foco al contenedor; lo devolvemos al campo marcado para escribir de inmediato
+      d.querySelector<HTMLElement>("[data-autofocus]")?.focus();
+    }
     if (!open && d.open) d.close();
     if (!open) {
       const t = setTimeout(() => setShown(false), 160);

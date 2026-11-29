@@ -178,7 +178,7 @@ function FijoForm({ fijo, onDone, month }: { fijo: GastoFijo | null; onDone: () 
       <div className="col-span-2">
         <Segmented label="Tipo de fijo" value={tipo} onChange={setTipo} tones={{ gasto: "danger", ingreso: "ok" }} options={[{ value: "gasto", label: "Gasto" }, { value: "ingreso", label: "Ingreso" }]} />
       </div>
-      <div className="col-span-2"><Field label="Nombre"><Input value={f.nombre} onChange={(e) => setF({ ...f, nombre: e.target.value })} required maxLength={60} placeholder={tipo === "ingreso" ? "Sueldo, quincena, renta que cobras…" : "Renta, Netflix, gimnasio…"} autoFocus /></Field></div>
+      <div className="col-span-2"><Field label="Nombre"><Input value={f.nombre} onChange={(e) => setF({ ...f, nombre: e.target.value })} required maxLength={60} placeholder={tipo === "ingreso" ? "Sueldo, quincena, renta que cobras…" : "Renta, Netflix, gimnasio…"} autoFocus data-autofocus /></Field></div>
       <Field label="Monto"><NumInput value={f.monto} onChange={(n) => setF({ ...f, monto: n })} min={0.01} required /></Field>
       <Field label="Día del mes" hint="Si el mes es más corto, el último día"><NumInput value={f.dia} onChange={(n) => setF({ ...f, dia: n })} min={1} max={31} step={1} required /></Field>
       <div className="col-span-2"><Field label="Categoría"><Select value={categoria} onChange={(e) => setF({ ...f, categoria: e.target.value })}>{cats.map((c) => <option key={c}>{c}</option>)}</Select></Field></div>

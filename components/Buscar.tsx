@@ -62,7 +62,7 @@ export function BuscarModal({ open, onClose, onElegir }: { open: boolean; onClos
         <label className="relative block">
           <span className="sr-only">Buscar</span>
           <IconBuscar size={18} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted" />
-          <Input value={f.texto} onChange={(e) => setF({ ...f, texto: e.target.value })} placeholder="Nota, categoría, tarjeta o monto" autoFocus className="pl-9" />
+          <Input value={f.texto} onChange={(e) => setF({ ...f, texto: e.target.value })} placeholder="Nota, categoría, tarjeta o monto" autoFocus data-autofocus className="pl-9" />
         </label>
         <div className="grid grid-cols-2 gap-2">
           <Field label="Tipo">

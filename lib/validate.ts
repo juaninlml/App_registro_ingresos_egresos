@@ -71,7 +71,7 @@ export function validateValue(key: DBKey | `tx:${string}`, v: unknown): boolean 
         CARD,
         (o) =>
           (o.tipo === undefined || o.tipo === "credito" || o.tipo === "debito") &&
-          (o.saldo === undefined || (shape(o.saldo, { monto: "num", fecha: "date", hora: "str" }) && /^\d{2}:\d{2}$/.test(String((o.saldo as Record<string, unknown>).hora)))) &&
+          (o.saldo === undefined || (shape(o.saldo, { monto: "num", fecha: "date", hora: "str" }) && /^\d{2}:\d{2}(:\d{2})?$/.test(String((o.saldo as Record<string, unknown>).hora)))) &&
           Array.isArray(o.statements) && o.statements.length <= 240 && o.statements.every((s) => shape(s, STATEMENT)),
       );
     case "msi":

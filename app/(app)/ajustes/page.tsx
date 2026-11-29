@@ -144,18 +144,12 @@ export default function Ajustes() {
         </p>
       )}
 
-      <Section title="Respaldo y exportación">
-        <Card className="space-y-3">
-          <p className="text-sm text-muted">Descarga un respaldo completo en JSON (para restaurar), o tus movimientos en CSV para abrirlos en Excel.</p>
-          <div className="flex flex-wrap gap-2">
-            <a href="/api/export" download><Btn>Descargar respaldo</Btn></a>
-            <Btn disabled={csv} onClick={() => void descargarCSV()}>{csv ? "Preparando…" : "Movimientos en CSV"}</Btn>
-            <Btn variant="primary" disabled={busy} onClick={() => file.current?.click()}>{busy ? "Importando…" : "Importar respaldo"}</Btn>
-            <input ref={file} type="file" accept="application/json,.json" hidden onChange={(e) => e.target.files?.[0] && void importar(e.target.files[0])} />
-          </div>
-          {msg && <p role="status" className={`text-sm ${msg.ok ? "text-ok" : "text-danger"}`}>{msg.t}</p>}
-        </Card>
-      </Section>
+      {/* índice: la página es larga y cada quien viene a una sola cosa */}
+      <nav aria-label="Secciones de ajustes" className="-mx-4 mb-6 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:px-0">
+        {[["presupuesto", "Presupuesto"], ["categorias", "Categorías"], ["seguridad", "Seguridad"], ...(esAdmin ? [["cuentas", "Cuentas"]] : []), ["respaldo", "Respaldo"]].map(([id, l]) => (
+          <a key={id} href={"#" + id} className="press shrink-0 rounded-full border border-border bg-surface px-3 py-1.5 text-sm font-medium text-muted hover:border-accent/50 hover:text-fg">{l}</a>
+        ))}
+      </nav>
 
       <div id="presupuesto" className="scroll-mt-6">
         <Section title="Presupuesto y meta de ahorro">
@@ -164,6 +158,7 @@ export default function Ajustes() {
         </Section>
       </div>
 
+      <div id="categorias" className="scroll-mt-6">
       {cats.map((c) => (
         <Section key={c.k} title={c.titulo}>
           <Card>
@@ -192,12 +187,30 @@ export default function Ajustes() {
           </Card>
         </Section>
       ))}
+      </div>
 
-      {esAdmin && <Usuarios />}
-
+      <div id="seguridad" className="scroll-mt-6">
       <Section title="Seguridad">
         <Seguridad />
       </Section>
+      </div>
+
+      {esAdmin && <div id="cuentas" className="scroll-mt-6"><Usuarios /></div>}
+
+      <div id="respaldo" className="scroll-mt-6">
+      <Section title="Respaldo y exportación">
+        <Card className="space-y-3">
+          <p className="text-sm text-muted">Descarga un respaldo completo en JSON (para restaurar), o tus movimientos en CSV para abrirlos en Excel.</p>
+          <div className="flex flex-wrap gap-2">
+            <a href="/api/export" download><Btn>Descargar respaldo</Btn></a>
+            <Btn disabled={csv} onClick={() => void descargarCSV()}>{csv ? "Preparando…" : "Movimientos en CSV"}</Btn>
+            <Btn variant="primary" disabled={busy} onClick={() => file.current?.click()}>{busy ? "Importando…" : "Importar respaldo"}</Btn>
+            <input ref={file} type="file" accept="application/json,.json" hidden onChange={(e) => e.target.files?.[0] && void importar(e.target.files[0])} />
+          </div>
+          {msg && <p role="status" className={`text-sm ${msg.ok ? "text-ok" : "text-danger"}`}>{msg.t}</p>}
+        </Card>
+      </Section>
+      </div>
 
       <Section title="Sesión">
         <Card className="space-y-2">
@@ -214,7 +227,7 @@ export default function Ajustes() {
         {renombrar && (
           <form onSubmit={aplicarRenombre} className="space-y-3">
             <Field label={`Nuevo nombre para «${renombrar.actual}»`} hint="Se cambia también en tus movimientos, gastos fijos y presupuesto.">
-              <Input value={renombrar.nuevo} onChange={(e) => setRenombrar({ ...renombrar, nuevo: e.target.value })} maxLength={40} required autoFocus />
+              <Input value={renombrar.nuevo} onChange={(e) => setRenombrar({ ...renombrar, nuevo: e.target.value })} maxLength={40} required autoFocus data-autofocus />
             </Field>
             <Btn variant="primary" type="submit" disabled={renombrando} className="w-full">{renombrando ? "Renombrando…" : "Renombrar"}</Btn>
           </form>

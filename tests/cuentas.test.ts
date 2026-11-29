@@ -23,6 +23,17 @@ describe("saldo de tarjetas de débito", () => {
     assert.equal(disponibleCuenta(debito, txs, "2026-11-16"), 960);
   });
 
+  it("un gasto del mismo minuto que el ajuste cuenta si se registró después (por segundos)", () => {
+    const recien: Card = { ...debito, saldo: { monto: 1000, fecha: "2026-11-10", hora: "09:00:10" } };
+    const txs = [tx({ fecha: "2026-11-10", hora: "09:00:05", monto: 100, metodo: "d1" }), tx({ fecha: "2026-11-10", hora: "09:00:40", monto: 40, metodo: "d1" })];
+    assert.equal(disponibleCuenta(recien, txs, "2026-11-16"), 960);
+  });
+
+  it("mezcla datos viejos sin segundos con nuevos", () => {
+    // saldo viejo "09:00" y gasto nuevo "09:00:40": el gasto va después
+    assert.equal(disponibleCuenta(debito, [tx({ fecha: "2026-11-10", hora: "09:00:40", monto: 40, metodo: "d1" })], "2026-11-16"), 960);
+  });
+
   it("no cuenta movimientos con fecha futura", () => {
     assert.equal(disponibleCuenta(debito, [tx({ fecha: "2026-11-20", monto: 300, metodo: "d1" })], "2026-11-16"), 1000);
   });

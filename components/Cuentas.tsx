@@ -188,7 +188,7 @@ export function SaldoModal({ cardId, onClose, disponible }: { cardId: string | n
           que entren a ella y se restan los gastos y pagos de tarjeta que salgan de ella.
         </p>
         <Field label="Tengo ahora" hint={disponible !== undefined ? `La app calcula ${mxn(disponible)}; si no cuadra con tu banco, corrígelo aquí.` : undefined}>
-          <NumInput value={monto} onChange={setMonto} required autoFocus placeholder="0.00" className="num !py-3 !text-2xl font-semibold" />
+          <NumInput value={monto} onChange={setMonto} required autoFocus data-autofocus placeholder="0.00" className="num !py-3 !text-2xl font-semibold" />
         </Field>
         <Btn variant="primary" type="submit" className="w-full">Guardar saldo</Btn>
       </form>
