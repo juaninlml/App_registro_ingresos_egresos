@@ -37,7 +37,7 @@ function mesFuzzy(raw: string): number | null {
 }
 
 function dateIn(s: string): string | null {
-  const m = s.match(/(\d{1,2})\s*[-–. ]\s*([A-Za-z0]{3,4})\s*[-–. ]\s*(\d{2,4})/);
+  const m = s.match(/(\d{1,2})\s*[-–. ]\s*([A-Za-z0]{3,4})\s*[-–. ]\s*(?:[a-z|!]\s+)?(\d{2,4})(?!\d)/);
   if (!m) return null;
   const mes = mesFuzzy(m[2]);
   if (!mes) return null;
@@ -59,38 +59,36 @@ function build(pages: string[]) {
   const pl = lines.map(plain);
   const advertencias: string[] = [];
 
-  const firstWith = (re: RegExp, extra?: (l: string) => boolean) => pl.findIndex((l) => re.test(l) && (!extra || extra(l)));
+  /** Prueba cada renglón que coincide (el texto junta varias lecturas del OCR y las notas aclaratorias
+   *  repiten las etiquetas sin datos) y devuelve el primer valor que sí se pudo leer. */
+  const primero = <T>(re: RegExp, leer: (i: number) => T | null): T | null => {
+    for (let i = 0; i < pl.length; i++) {
+      if (!re.test(pl[i])) continue;
+      const v = leer(i);
+      if (v !== null) return v;
+    }
+    return null;
+  };
 
   // --- fechas
-  const iCorte = firstWith(/fecha de corte/);
-  let fechaCorte = iCorte >= 0 ? dateIn(lines[iCorte].slice(pl[iCorte].indexOf("fecha de corte"))) : null;
-  if (!fechaCorte) {
+  const fechaCorte =
+    primero(/fecha de corte/, (i) => dateIn(lines[i].slice(pl[i].indexOf("fecha de corte") + 14).slice(0, 24))) ??
     // "Periodo: Del 3-Oct-2026 al 4-Nov-2026": el corte es la segunda fecha
-    const iPer = firstWith(/periodo.*\sal\s/);
-    if (iPer >= 0) fechaCorte = dateIn(lines[iPer].slice(pl[iPer].lastIndexOf(" al ") + 3));
-  }
-  const iLim = firstWith(/fecha l.mite de pago/);
-  const fechaLimite = iLim >= 0 ? dateIn(lines[iLim].slice(Math.max(0, pl[iLim].indexOf("de pago")))) : null;
+    primero(/periodo.*\sal\s/, (i) => dateIn(lines[i].slice(pl[i].lastIndexOf(" al ") + 3)));
+  const fechaLimite = primero(/fecha l.mite de pago/, (i) => dateIn(lines[i].slice(pl[i].indexOf("de pago") + 7).slice(0, 40)));
 
-  // --- montos del resumen
-  const amountAfter = (i: number, key: string) => {
-    if (i < 0) return null;
-    const rest = lines[i].slice(Math.max(0, pl[i].indexOf(key)) + key.length);
-    const a = amounts(rest);
-    if (a.length) return a[0];
-    const next = amounts(lines[i + 1] ?? ""); // a veces el monto cae en la línea siguiente
-    return next.length ? next[next.length - 1] : null;
-  };
-  const kPago = "pago para no generar intereses";
-  const pagoNoIntereses = amountAfter(firstWith(/pago para no generar intereses/, (l) => amounts(l.slice(l.indexOf("intereses"))).length > 0), kPago);
-  const iMin = firstWith(/pago minimo/, (l) => !l.includes("+") && !l.includes("compras") && !l.includes("veces") && !/^el /.test(l) && amounts(l).length > 0);
-  const pagoMinimo = amountAfter(iMin, "pago minimo");
-  let saldoTotal = amountAfter(firstWith(/saldo deudor total/), "saldo deudor total");
-  const limiteCredito = amountAfter(firstWith(/limite de credito/, (l) => amounts(l).length > 0), "limite de credito");
+  // --- montos del resumen: primero un renglón con el monto junto a la etiqueta; si no hay, el monto del renglón siguiente
+  const mismoRenglon = (i: number, key: string) => amounts(lines[i].slice(pl[i].indexOf(key) + key.length))[0] ?? null;
+  const siguiente = (i: number) => amounts(lines[i + 1] ?? "").at(-1) ?? null;
+  const monto = (re: RegExp, key: string, ok: (l: string) => boolean = () => true) =>
+    primero(re, (i) => (ok(pl[i]) ? mismoRenglon(i, key) : null)) ?? primero(re, (i) => (ok(pl[i]) && !amounts(pl[i]).length ? siguiente(i) : null));
+  const pagoNoIntereses = monto(/pago para no generar intereses/, "pago para no generar intereses", (l) => !/^el /.test(l));
+  const pagoMinimo = monto(/pago minimo/, "pago minimo", (l) => !l.includes("+") && !l.includes("compras") && !l.includes("veces") && !/^el /.test(l) && amounts(l).length > 0);
+  let saldoTotal = monto(/saldo deudor total/, "saldo deudor total");
+  const limiteCredito = monto(/limite de credito/, "limite de credito", (l) => amounts(l).length > 0);
 
   // --- tarjeta
-  const iNum = firstWith(/numero de tarjeta/);
-  const terminacion = iNum >= 0 ? last4(lines[iNum].slice(pl[iNum].indexOf("numero de tarjeta") + 17).slice(0, 30)) : null;
+  const terminacion = primero(/numero de tarjeta/, (i) => last4(lines[i].slice(pl[i].indexOf("numero de tarjeta") + 17).slice(0, 30)));
   const banco = pl.some((l) => l.includes("santander")) ? "Santander" : null;
 
   // --- cargos a meses
