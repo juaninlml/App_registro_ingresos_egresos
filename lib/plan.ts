@@ -67,23 +67,34 @@ function montoBase(plan: PlanConfig, lunes: ISODate): number {
  *  - Lo abonado se acumula como saldo a favor y, en la semana de cada fecha límite, se descuenta el pago del corte.
  *  - La deuda restante supone que todo lo abonado se aplica a reducir el capital (hay que pedírselo al banco).
  */
+/** Lunes en que empieza la tabla: la semana después del último corte (o el inicio del plan, si es posterior).
+ *  Así, al subir un estado de cuenta nuevo, el plan se recalcula desde ese corte con su saldo y sus pagos. */
+export function inicioPlan(plan: PlanConfig, card: Card): ISODate {
+  const st = latestStatement(card);
+  if (!st) return plan.inicio;
+  const desdeCorte = mondayOnOrAfter(addDays(st.fechaCorte, 1));
+  return plan.inicio > desdeCorte ? plan.inicio : desdeCorte;
+}
+
 /** `comprasProximo`: compras hechas antes del siguiente corte; ese corte usa MSI + esas compras exactas. */
 export function buildPlan(plan: PlanConfig, card: Card, msis: Msi[], payments: Payment[], today: ISODate, comprasProximo?: number): PlanResult {
   const st = latestStatement(card);
   if (!st) return { cuts: [], weeks: [], liquidacion: null, ultimoVencimientoMSI: null, remanenteFinal: 0, deudaInicial: 0 };
   const cuts = projectCuts(card, msis, plan.comprasEstimadas, undefined, comprasProximo);
-  const ultimaLimite = cuts.length ? cuts[cuts.length - 1].limite : addDays(plan.inicio, 360);
-  const nSemanas = Math.min(Math.max(Math.ceil(daysBetween(plan.inicio, ultimaLimite) / 7) + 1, 4), 156);
+  const inicio = inicioPlan(plan, card);
+  const ultimaLimite = cuts.length ? cuts[cuts.length - 1].limite : addDays(inicio, 360);
+  const nSemanas = Math.min(Math.max(Math.ceil(daysBetween(inicio, ultimaLimite) / 7) + 1, 4), 156);
 
   const reales = payments.filter((p) => p.destino === "card" && p.targetId === card.id);
   const weeks: WeekRow[] = [];
-  let remanente = 0;
-  // abonos hechos después del corte pero antes de la primera semana del plan
-  let acumulado = round2(reales.filter((p) => p.fecha > st.fechaCorte && p.fecha < plan.inicio).reduce((a, p) => a + p.monto, 0));
+  // abonos hechos después del corte pero antes de la primera semana: bajan la deuda y ya cuentan para el pago del corte
+  // (los de antes del corte ya vienen reflejados en el saldo del estado de cuenta)
+  let acumulado = round2(reales.filter((p) => p.fecha > st.fechaCorte && p.fecha < inicio).reduce((a, p) => a + p.monto, 0));
+  let remanente = acumulado;
   let liquidacion: WeekRow | null = null;
 
   for (let i = 0; i < nSemanas; i++) {
-    const lunes = addDays(plan.inicio, i * 7);
+    const lunes = addDays(inicio, i * 7);
     const domingo = addDays(lunes, 6);
     const extras = plan.extras.filter((e) => e.fecha >= lunes && e.fecha <= domingo).reduce((s, e) => s + e.monto, 0);
     const abonoPlan = round2(montoBase(plan, lunes) + extras);
